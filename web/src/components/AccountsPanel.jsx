@@ -77,7 +77,7 @@ export default function AccountsPanel() {
         <input className="input" type="number" min="1" required placeholder="Nominal" aria-label="Nominal target" value={goal.targetAmount} onChange={(e) => setGoal({ ...goal, targetAmount: e.target.value })} />
         <select className="input" required aria-label="Dikumpulkan di" value={goal.accountId} onChange={(e) => setGoal({ ...goal, accountId: e.target.value })}>
           <option value="">Dikumpulkan di…</option>
-          {data?.accounts.filter((a) => a.kind === 'SPENDING').map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          {data?.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
         <button className="btn col-span-2" disabled={busy}>Tambah target</button>
       </form>

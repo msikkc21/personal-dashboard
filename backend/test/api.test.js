@@ -83,6 +83,13 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     s = await summary();
     assert.deepEqual([s.spendable, s.savings, s.reserved, s.goals[0].saved], [424999.5, 2150000, 0, 150000]);
 
+    // Target boleh dikumpulkan langsung di akun tabungan.
+    const pocket = (await call('POST', '/accounts', { name: 'DANA Goals', kind: 'SAVINGS' })).body;
+    const direct = (await call('POST', '/goals', { name: 'Laptop', targetAmount: 500000, accountId: pocket.id })).body;
+    await call('POST', '/transactions', { type: 'TRANSFER', amount: 50000, accountId: bri.id, toAccountId: pocket.id, goalId: direct.id });
+    s = await summary();
+    assert.deepEqual([s.spendable, s.savings, s.reserved, s.goals[1].saved], [374999.5, 2200000, 0, 50000]);
+
     const bad = { type: 'TRANSFER', amount: 1, accountId: bri.id };
     assert.equal((await call('POST', '/transactions', { ...bad, toAccountId: bri.id })).status, 400);
     assert.equal((await call('POST', '/transactions', { ...bad, toAccountId: bca.id, goalId: goal.id })).status, 400);

@@ -40,7 +40,7 @@ web/src/lib/           api, live sync, format
 
 **Finance.** Tiap transaksi punya sumber dana (akun). Akun berjenis `SPENDING` atau `SAVINGS`, dengan saldo awal. Bawaan: BRI (operasional, default), BCA Syariah (tabungan), DANA. Jenis transaksi: INCOME, EXPENSE, TRANSFER (tidak masuk budget). Progress budget = EXPENSE periode berjalan / limit.
 
-**Target.** Contoh "Sepeda" (mengganti tabungan yang terpakai): punya nominal dan akun pengumpul (DANA). Progres = jumlah TRANSFER yang ditandai target itu. "Uang disisihkan" = progres dikurangi pindahan dari akun pengumpul ke akun tabungan (dibatasi 0..saldo akun). "Bisa dipakai" = saldo semua akun SPENDING dikurangi uang disisihkan.
+**Target.** Contoh "Sepeda" (mengganti tabungan yang terpakai): punya nominal dan akun pengumpul (akun apa saja, mis. DANA atau DANA Goals berjenis `SAVINGS`). Progres = jumlah TRANSFER yang ditandai target itu. "Uang disisihkan" = progres dikurangi pindahan dari akun pengumpul ke akun tabungan (dibatasi 0..saldo akun). "Bisa dipakai" = saldo semua akun SPENDING dikurangi uang disisihkan.
 
 **Pomodoro.** Satu baris state. Preset 25/5/15 menit. Saat RUNNING, sisa = `remainingSec - (now - startedAt)`. Habis: status IDLE, sisa 0, tidak auto-lanjut. START saat sisa 0 mengulang penuh.
 
