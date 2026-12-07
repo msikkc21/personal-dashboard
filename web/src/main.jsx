@@ -12,7 +12,7 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <Routes>
           <Route path="/display" element={<Display />} />
-          <Route path="/control" element={<Control />} />
+          <Route path="/control/*" element={<Control />} />
           <Route path="*" element={<Navigate to="/display" replace />} />
         </Routes>
       </BrowserRouter>

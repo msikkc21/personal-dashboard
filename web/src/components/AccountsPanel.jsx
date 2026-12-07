@@ -1,22 +1,43 @@
+import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { ACCOUNT_KINDS, rupiah } from '../lib/format.js';
 import { useAction, useResource } from '../lib/live.js';
 import DeleteButton from './DeleteButton.jsx';
-import GoalBar from './GoalBar.jsx';
 import Panel from './Panel.jsx';
 
-function OpeningForm({ account, send, busy }) {
+// Form saldo awal baru muncul saat diminta, supaya daftar tetap ringkas.
+function AccountRow({ account, send, busy }) {
+  const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
   const submit = async (event) => {
     event.preventDefault();
-    if (await send(`/accounts/${account.id}`, 'PATCH', { openingBalance: Number(value) })) setValue('');
+    if (await send(`/accounts/${account.id}`, 'PATCH', { openingBalance: Number(value) })) {
+      setValue('');
+      setEditing(false);
+    }
   };
+
   return (
-    <form onSubmit={submit} className="flex gap-2">
-      <input className="input flex-1" type="number" min="0" step="any" required aria-label={`Saldo awal ${account.name}`} placeholder={`Saldo awal: ${rupiah(account.openingBalance)}`} value={value} onChange={(e) => setValue(e.target.value)} />
-      <button className="btn" disabled={busy}>Simpan</button>
-    </form>
+    <li className="space-y-2 border-b border-[#222] py-3 last:border-0">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{account.name}</p>
+          <p className="text-xs text-neutral-500">{ACCOUNT_KINDS[account.kind]}</p>
+        </div>
+        <span className="font-semibold tabular-nums">{rupiah(account.balance)}</span>
+        <button type="button" className="btn px-2 py-1 text-neutral-400" aria-label={`Ubah saldo awal ${account.name}`} aria-expanded={editing} onClick={() => setEditing(!editing)}>
+          <Pencil size={14} aria-hidden />
+        </button>
+        <DeleteButton label={account.name} onConfirm={() => send(`/accounts/${account.id}`, 'DELETE')} />
+      </div>
+      {editing && (
+        <form onSubmit={submit} className="flex gap-2">
+          <input className="input flex-1" type="number" min="0" step="any" required autoFocus aria-label={`Saldo awal ${account.name}`} placeholder={`Saldo awal: ${rupiah(account.openingBalance)}`} value={value} onChange={(e) => setValue(e.target.value)} />
+          <button className="btn" disabled={busy}>Simpan</button>
+        </form>
+      )}
+    </li>
   );
 }
 
@@ -24,7 +45,6 @@ export default function AccountsPanel() {
   const { data, error: loadError, reload } = useResource('/finance/summary', 'finance:updated');
   const { busy, error, run } = useAction();
   const [account, setAccount] = useState({ name: '', kind: 'SPENDING' });
-  const [goal, setGoal] = useState({ name: '', targetAmount: '', accountId: '' });
   const send = (path, method, body) =>
     run(async () => {
       await api(path, { method, body });
@@ -35,51 +55,16 @@ export default function AccountsPanel() {
     event.preventDefault();
     if (await send('/accounts', 'POST', account)) setAccount({ ...account, name: '' });
   };
-  const addGoal = async (event) => {
-    event.preventDefault();
-    const body = { name: goal.name, targetAmount: Number(goal.targetAmount), accountId: Number(goal.accountId) };
-    if (await send('/goals', 'POST', body)) setGoal({ name: '', targetAmount: '', accountId: '' });
-  };
 
   return (
-    <Panel title="Sumber dana & target" error={error || loadError}>
-      <ul className="space-y-3">
-        {data?.accounts.map((a) => (
-          <li key={a.id} className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span>{a.name} <span className="text-xs text-neutral-500">{ACCOUNT_KINDS[a.kind]}</span></span>
-              <span className="flex items-center gap-2 font-semibold tabular-nums">
-                {rupiah(a.balance)}
-                <DeleteButton label={a.name} onConfirm={() => send(`/accounts/${a.id}`, 'DELETE')} />
-              </span>
-            </div>
-            <OpeningForm account={a} send={send} busy={busy} />
-          </li>
-        ))}
-      </ul>
+    <Panel title="Sumber dana" error={error || loadError}>
+      <ul>{data?.accounts.map((a) => <AccountRow key={a.id} account={a} send={send} busy={busy} />)}</ul>
       <form onSubmit={addAccount} className="flex flex-wrap gap-2">
-        <input className="input flex-1" required maxLength={50} placeholder="Akun baru…" aria-label="Nama akun" value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} />
+        <input className="input w-full sm:w-auto sm:flex-1" required maxLength={50} placeholder="Akun baru…" aria-label="Nama akun" value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} />
         <select className="input" aria-label="Jenis akun" value={account.kind} onChange={(e) => setAccount({ ...account, kind: e.target.value })}>
           {Object.entries(ACCOUNT_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <button className="btn" disabled={busy}>Tambah</button>
-      </form>
-
-      <h3 className="label">Target</h3>
-      {data?.goals.map((g) => (
-        <div key={g.id} className="flex items-center gap-2">
-          <div className="min-w-0 flex-1"><GoalBar {...g} /></div>
-          <DeleteButton label={`target ${g.name}`} onConfirm={() => send(`/goals/${g.id}`, 'DELETE')} />
-        </div>
-      ))}
-      <form onSubmit={addGoal} className="grid grid-cols-2 gap-2">
-        <input className="input col-span-2" required maxLength={50} placeholder="Nama target, mis. Sepeda" aria-label="Nama target" value={goal.name} onChange={(e) => setGoal({ ...goal, name: e.target.value })} />
-        <input className="input" type="number" min="1" required placeholder="Nominal" aria-label="Nominal target" value={goal.targetAmount} onChange={(e) => setGoal({ ...goal, targetAmount: e.target.value })} />
-        <select className="input" required aria-label="Dikumpulkan di" value={goal.accountId} onChange={(e) => setGoal({ ...goal, accountId: e.target.value })}>
-          <option value="">Dikumpulkan di…</option>
-          {data?.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
-        <button className="btn col-span-2" disabled={busy}>Tambah target</button>
+        <button className="btn" disabled={busy}><Plus size={16} aria-hidden /> Tambah</button>
       </form>
     </Panel>
   );
