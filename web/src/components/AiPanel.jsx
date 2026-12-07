@@ -19,15 +19,15 @@ export default function AiPanel() {
   return (
     <Panel title="Saran aktivitas AI" error={error}>
       <div className="flex flex-wrap gap-2">
-        <select className="input flex-1" aria-label="Energi atau mood" value={mood} onChange={(e) => setMood(e.target.value)}>
+        <select className="input w-full" aria-label="Energi atau mood" value={mood} onChange={(e) => setMood(e.target.value)}>
           {MOODS.map((m) => (
             <option key={m} value={m}>{m || 'Mood: tidak diisi'}</option>
           ))}
         </select>
-        <button className="btn btn-primary" disabled={busy} onClick={() => ask(false)}>
+        <button className="btn btn-primary flex-1" disabled={busy} onClick={() => ask(false)}>
           <Sparkles size={16} aria-hidden /> {busy ? 'Memproses…' : 'Minta saran'}
         </button>
-        <button className="btn" disabled={busy} onClick={() => ask(true)}>
+        <button className="btn flex-1" disabled={busy} onClick={() => ask(true)}>
           <RefreshCw size={16} aria-hidden /> Paksa baru
         </button>
       </div>

@@ -17,12 +17,12 @@ export default function Control() {
           <Link to="/display" className="text-cyan-300 underline">Buka display</Link>
         </div>
       </header>
-      <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <div className="space-y-3">
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="min-w-0 space-y-3">
           <PomodoroPanel />
           <AiPanel />
         </div>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <TodoPanel />
           <HabitPanel />
         </div>

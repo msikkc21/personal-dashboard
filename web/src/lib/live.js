@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { API_BASE, api, getToken } from './api.js';
 
 const EVENTS = ['todos:updated', 'habits:updated', 'finance:updated', 'pomodoro:updated', 'ai:updated'];
@@ -42,11 +42,16 @@ export function useConnected() {
 export function useResource(path, event, pollMs = 60000) {
   const [state, setState] = useState({ data: null, error: null, receivedAt: 0 });
 
+  const latest = useRef(0);
+
   const load = useCallback(async () => {
+    const request = ++latest.current;
     try {
       const data = await api(path);
+      if (request !== latest.current) return; // sudah ada permintaan yang lebih baru
       setState({ data, error: null, receivedAt: Date.now() });
     } catch (err) {
+      if (request !== latest.current) return;
       setState((prev) => ({ ...prev, error: err.message }));
     }
   }, [path]);

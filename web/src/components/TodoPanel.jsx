@@ -27,15 +27,15 @@ export default function TodoPanel() {
 
   return (
     <Panel title="Tugas" error={error || loadError}>
-      <form onSubmit={submit} className="flex flex-wrap gap-2">
-        <input className="input w-full" placeholder="Tugas baru…" aria-label="Judul tugas" maxLength={191} required {...field('title')} />
-        <select className="input flex-1" aria-label="Kategori" {...field('category')}>
+      <form onSubmit={submit} className="grid grid-cols-2 gap-2">
+        <input className="input col-span-2" placeholder="Tugas baru…" aria-label="Judul tugas" maxLength={191} required {...field('title')} />
+        <select className="input" aria-label="Kategori" {...field('category')}>
           {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <select className="input flex-1" aria-label="Prioritas" {...field('priority')}>
+        <select className="input" aria-label="Prioritas" {...field('priority')}>
           {Object.entries(PRIORITIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <input className="input flex-1" type="date" aria-label="Tenggat" {...field('dueDate')} />
+        <input className="input" type="date" aria-label="Tenggat" {...field('dueDate')} />
         <button className="btn btn-primary" disabled={busy}><Plus size={16} aria-hidden /> Tambah</button>
       </form>
       <ul className="max-h-96 overflow-y-auto">

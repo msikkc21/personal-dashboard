@@ -189,7 +189,7 @@ export default function Display() {
   return (
     <main className="flex h-screen flex-col gap-3 overflow-hidden p-3">
       <TopBar />
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_1.25fr_1fr] gap-3">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-3">
         <div className="flex min-h-0 flex-col gap-3">
           <Timer />
           <Recommendations />
