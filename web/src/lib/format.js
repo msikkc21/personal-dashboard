@@ -1,0 +1,13 @@
+export const rupiah = (n) =>
+  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
+
+export const clock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+export const shortDate = (value) => new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+export const MODES = { FOCUS: 'Fokus', SHORT_BREAK: 'Istirahat pendek', LONG_BREAK: 'Istirahat panjang' };
+export const STATUSES = { IDLE: 'Siap', RUNNING: 'Berjalan', PAUSED: 'Dijeda' };
+export const CATEGORIES = { THESIS: 'Skripsi', DEV: 'Dev', PERSONAL: 'Pribadi', OTHER: 'Lainnya' };
+export const PRIORITIES = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
+export const PRIORITY_COLOR = { HIGH: 'bg-amber-400', MEDIUM: 'bg-cyan-400', LOW: 'bg-neutral-500' };
+export const PERIODS = { WEEKLY: 'Minggu ini', MONTHLY: 'Bulan ini' };

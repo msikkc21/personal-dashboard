@@ -1,0 +1,207 @@
+import { Check, Circle, Flame, Sparkles } from 'lucide-react';
+import BudgetBar from '../components/BudgetBar.jsx';
+import { CATEGORIES, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, clock, rupiah, shortDate } from '../lib/format.js';
+import { useConnected, useNow, usePomodoro, useResource } from '../lib/live.js';
+
+const MAX_TODOS = 6;
+const MAX_HABITS = 5;
+const MAX_TRANSACTIONS = 6;
+
+const More = ({ count }) => (count > 0 ? <p className="pt-1 text-xs text-neutral-500">+{count} lainnya</p> : null);
+const Empty = ({ data, children }) => <p className="py-2 text-sm text-neutral-500">{data ? children : 'Memuat…'}</p>;
+
+function TopBar() {
+  const now = useNow();
+  const connected = useConnected();
+  const { data: health, error } = useResource('/system/health', null, 4000);
+  const dbUp = !error && health?.database === 'up';
+  const value = (v, unit) => (v === null || v === undefined ? '—' : `${v}${unit}`);
+
+  return (
+    <header className="card flex items-center justify-between gap-4 px-4 py-2">
+      <div className="flex items-baseline gap-3">
+        <span className="text-4xl font-bold tabular-nums">
+          {now.toLocaleTimeString('en-GB')}
+        </span>
+        <span className="text-base text-neutral-300">
+          {now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        </span>
+      </div>
+      <div className="flex items-center gap-3 text-sm tabular-nums">
+        <span className={`flex items-center gap-1.5 ${connected ? 'text-emerald-400' : 'text-amber-400'}`}>
+          <Circle size={10} fill="currentColor" aria-hidden />
+          {connected ? 'Live' : 'Terputus'}
+        </span>
+        <span className="flex gap-3 rounded-full border border-[#262626] px-4 py-1.5">
+          <span>CPU <b>{value(health?.cpuLoad, '%')}</b></span>
+          <span>Suhu <b className={health?.cpuTemp >= 80 ? 'text-amber-400' : ''}>{value(health?.cpuTemp, '°C')}</b></span>
+          <span>RAM <b>{health ? `${value(health.ramUsedGb, '')}/${value(health.ramTotalGb, ' GB')}` : '—'}</b></span>
+          <span>Disk <b>{value(health?.diskPercent, '%')}</b></span>
+          <span>Aktif <b>{health ? `${Math.floor(health.uptimeSec / 3600)} j` : '—'}</b></span>
+          <span className={dbUp ? 'text-emerald-400' : 'text-red-400'}>MySQL {dbUp ? 'OK' : 'mati'}</span>
+        </span>
+      </div>
+    </header>
+  );
+}
+
+function Timer() {
+  const { session, remaining } = usePomodoro();
+  const focus = !session || session.mode === 'FOCUS';
+  const progress = session ? 1 - remaining / session.durationSec : 0;
+  return (
+    <section className="card flex flex-col items-center p-4">
+      <h2 className="label">{session ? `${MODES[session.mode]} · ${STATUSES[session.status]}` : 'Pomodoro'}</h2>
+      <p role="timer" className={`text-[6.5rem] leading-tight font-bold tabular-nums ${focus ? 'text-cyan-300' : 'text-emerald-300'}`}>
+        {session ? clock(remaining) : '--:--'}
+      </p>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#262626]">
+        <div className={`h-full ${focus ? 'bg-cyan-400' : 'bg-emerald-400'}`} style={{ width: `${progress * 100}%` }} />
+      </div>
+      <p className="mt-2 w-full truncate text-center text-base text-neutral-200">
+        {session?.activeTodo?.title || 'Belum ada tugas dipilih'}
+      </p>
+    </section>
+  );
+}
+
+function Recommendations() {
+  const { data } = useResource('/ai/latest', 'ai:updated');
+  return (
+    <section className="card min-h-0 flex-1 overflow-hidden p-4">
+      <h2 className="label flex items-center gap-2">
+        <Sparkles size={14} className="text-amber-400" aria-hidden /> Saran AI
+        {data && (
+          <span className="ml-auto font-normal tracking-normal normal-case">
+            {new Date(data.generatedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+          </span>
+        )}
+      </h2>
+      {!data && <p className="mt-3 text-sm text-neutral-500">Minta saran dari halaman /control.</p>}
+      <ol className="mt-2 space-y-2">
+        {data?.recommendations.map((r, i) => (
+          <li key={i}>
+            <p className="line-clamp-2 text-sm font-semibold">
+              {i + 1}. {r.title}
+              {r.durationMin && <span className="font-normal text-amber-300"> · {r.durationMin} mnt</span>}
+            </p>
+            <p className="line-clamp-2 text-xs text-neutral-400">{r.reason}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Todos() {
+  const { data } = useResource('/todos', 'todos:updated');
+  const pending = data?.filter((t) => !t.isCompleted) || [];
+  return (
+    <section className="card min-h-0 flex-1 overflow-hidden p-4">
+      <h2 className="label">Tugas prioritas ({pending.length})</h2>
+      {pending.length === 0 && <Empty data={data}>Semua tugas beres.</Empty>}
+      <ul className="mt-1">
+        {pending.slice(0, MAX_TODOS).map((todo) => (
+          <li key={todo.id} className="flex items-center gap-3 border-b border-[#222] py-1.5 last:border-0">
+            <span className={`h-8 w-1.5 shrink-0 rounded-full ${PRIORITY_COLOR[todo.priority]}`} />
+            <div className="min-w-0">
+              <p className="truncate text-base">{todo.title}</p>
+              <p className="text-xs text-neutral-400">
+                {PRIORITIES[todo.priority]} · {CATEGORIES[todo.category]}
+                {todo.dueDate && ` · tenggat ${shortDate(todo.dueDate)}`}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <More count={pending.length - MAX_TODOS} />
+    </section>
+  );
+}
+
+function Habits() {
+  const { data } = useResource('/habits', 'habits:updated');
+  return (
+    <section className="card shrink-0 p-4">
+      <h2 className="label">
+        Habit harian {data && `(${data.filter((h) => h.isCompletedToday).length}/${data.length})`}
+      </h2>
+      {!data?.length && <Empty data={data}>Belum ada habit.</Empty>}
+      <ul className="mt-1">
+        {data?.slice(0, MAX_HABITS).map((habit) => (
+          <li key={habit.id} className="flex items-center gap-3 py-1">
+            <span
+              aria-label={habit.isCompletedToday ? 'selesai' : 'belum'}
+              className={`flex size-5 shrink-0 items-center justify-center rounded border ${habit.isCompletedToday ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-neutral-500'}`}
+            >
+              {habit.isCompletedToday && <Check size={14} strokeWidth={3} />}
+            </span>
+            <span className={`min-w-0 flex-1 truncate text-sm ${habit.isCompletedToday ? 'text-neutral-400 line-through' : ''}`}>
+              {habit.title}
+            </span>
+            <span className="flex items-center gap-1 rounded-full border border-amber-400/40 px-2 text-xs text-amber-300 tabular-nums">
+              <Flame size={12} aria-hidden /> {habit.streakCount}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <More count={(data?.length || 0) - MAX_HABITS} />
+    </section>
+  );
+}
+
+function Finance() {
+  const { data: summary } = useResource('/finance/summary', 'finance:updated');
+  const { data: rows } = useResource(`/transactions?limit=${MAX_TRANSACTIONS}`, 'finance:updated');
+  return (
+    <>
+      <section className="card shrink-0 space-y-3 p-4">
+        <div>
+          <h2 className="label">Saldo</h2>
+          <p className={`text-4xl font-bold tabular-nums ${summary?.balance < 0 ? 'text-red-400' : 'text-emerald-300'}`}>
+            {summary ? rupiah(summary.balance) : '—'}
+          </p>
+        </div>
+        {summary && Object.entries(summary.budgets).map(([period, b]) => <BudgetBar key={period} period={period} {...b} />)}
+      </section>
+      <section className="card min-h-0 flex-1 overflow-hidden p-4">
+        <h2 className="label">Transaksi terakhir</h2>
+        {!rows?.length && <Empty data={rows}>Belum ada transaksi.</Empty>}
+        <ul className="mt-1">
+          {rows?.map((t) => (
+            <li key={t.id} className="flex items-center justify-between gap-3 border-b border-[#222] py-1.5 last:border-0">
+              <div className="min-w-0">
+                <p className="truncate text-sm">{t.note || t.category}</p>
+                <p className="text-xs text-neutral-400">{t.category} · {shortDate(t.createdAt)}</p>
+              </div>
+              <span className={`shrink-0 text-sm font-semibold tabular-nums ${t.type === 'INCOME' ? 'text-emerald-300' : 'text-amber-300'}`}>
+                {t.type === 'INCOME' ? '+' : '−'}{rupiah(t.amount)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+export default function Display() {
+  return (
+    <main className="flex h-screen flex-col gap-3 overflow-hidden p-3">
+      <TopBar />
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_1.25fr_1fr] gap-3">
+        <div className="flex min-h-0 flex-col gap-3">
+          <Timer />
+          <Recommendations />
+        </div>
+        <div className="flex min-h-0 flex-col gap-3">
+          <Todos />
+          <Habits />
+        </div>
+        <div className="flex min-h-0 flex-col gap-3">
+          <Finance />
+        </div>
+      </div>
+    </main>
+  );
+}

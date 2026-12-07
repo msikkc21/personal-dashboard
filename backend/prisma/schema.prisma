@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum TodoCategory {
+  THESIS
+  DEV
+  PERSONAL
+  OTHER
+}
+
+enum Priority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+}
+
+enum PomodoroMode {
+  FOCUS
+  SHORT_BREAK
+  LONG_BREAK
+}
+
+enum PomodoroStatus {
+  IDLE
+  RUNNING
+  PAUSED
+}
+
+enum AiInsightType {
+  ACTIVITY_RECOMMENDATION
+  DAILY_RECAP
+}
+
+model Todo {
+  id          Int          @id @default(autoincrement())
+  title       String
+  category    TodoCategory @default(OTHER)
+  priority    Priority     @default(MEDIUM)
+  isCompleted Boolean      @default(false)
+  dueDate     DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Habit {
+  id                Int       @id @default(autoincrement())
+  title             String
+  streakCount       Int       @default(0)
+  isCompletedToday  Boolean   @default(false)
+  lastCompletedDate DateTime?
+  createdAt         DateTime  @default(now())
+}
+
+model Transaction {
+  id        Int             @id @default(autoincrement())
+  type      TransactionType
+  amount    Decimal         @db.Decimal(12, 2)
+  category  String
+  note      String?
+  createdAt DateTime        @default(now())
+
+  @@index([createdAt])
+}
+
+model Budget {
+  id          Int          @id @default(autoincrement())
+  period      BudgetPeriod @unique
+  limitAmount Decimal      @db.Decimal(12, 2)
+  updatedAt   DateTime     @updatedAt
+}
+
+model PomodoroSession {
+  id           Int            @id @default(autoincrement())
+  mode         PomodoroMode   @default(FOCUS)
+  status       PomodoroStatus @default(IDLE)
+  durationSec  Int
+  remainingSec Int
+  startedAt    DateTime?
+  activeTodoId Int?
+  updatedAt    DateTime       @updatedAt
+}
+
+model AiInsight {
+  id          Int           @id @default(autoincrement())
+  type        AiInsightType
+  contextHash String
+  contentJson Json
+  generatedAt DateTime      @default(now())
+
+  @@index([type, contextHash, generatedAt])
+}
