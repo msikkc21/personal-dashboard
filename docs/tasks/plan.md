@@ -1,9 +1,9 @@
 # Implementation Plan
 
-Spec: `SPEC.md`. Daftar tugas: `tasks/todo.md`.
+Spec: `docs/SPEC.md`. Daftar tugas: `docs/tasks/todo.md`.
 
 ## Keputusan
-- Root repo = folder ini (`PersonalDashboard/`), berisi `backend/`, `web/`, `README.md`.
+- Root repo = `PersonalDashboard/`: `backend/`, `web/`, `bin/`, `docs/`, `README.md`.
 - Prisma 6 (tetap CommonJS tanpa driver adapter).
 - Migrasi dibuat dengan `prisma migrate diff` lalu `migrate deploy`, jadi user DB tidak butuh hak shadow database.
 - Irisan vertikal: tiap fitur selesai dari API sampai `/control` dan `/display`.

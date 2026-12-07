@@ -2,6 +2,8 @@
 
 - `backend/` — Express + Prisma + MySQL, SSE, Groq
 - `web/` — React + Vite + Tailwind: `/display` (kiosk 1366x768) dan `/control`
+- `bin/` — perintah `pcc`
+- `docs/` — [spec](docs/SPEC.md), [rencana](docs/tasks/plan.md), [daftar tugas](docs/tasks/todo.md); dokumen development baru ditaruh di sini
 
 Butuh Node 20.19+ dan MySQL 8.
 
