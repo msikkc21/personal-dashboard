@@ -1,0 +1,13 @@
+{
+  "name": "personal-command-center",
+  "private": true,
+  "version": "1.0.0",
+  "bin": { "pcc": "bin/pcc.js" },
+  "scripts": {
+    "dev": "node bin/pcc.js dev",
+    "start": "node bin/pcc.js start",
+    "build": "node bin/pcc.js build",
+    "setup": "node bin/pcc.js setup",
+    "test": "node bin/pcc.js test"
+  }
+}

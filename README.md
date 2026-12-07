@@ -28,6 +28,20 @@ Butuh Node 20.19+ dan MySQL 8.
    cd ../web && npm install
    ```
 
+## Satu perintah
+
+Daftarkan sekali dari folder repo: `npm link`. Setelah itu dari folder mana pun:
+
+| Perintah | Fungsi |
+|---|---|
+| `pcc dev` | backend :4000 + web :5173, Ctrl+C mematikan keduanya |
+| `pcc start` | build web lalu produksi di :4000 |
+| `pcc setup` | install, migrasi, build |
+| `pcc build` / `pcc seed` / `pcc test` | sesuai namanya |
+
+MySQL tidak ikut dinyalakan. Tanpa `npm link`, dari folder repo bisa `npm run dev`.
+Kalau pakai nvm, `pcc` terpasang per versi Node.
+
 ## Env (`backend/.env`)
 
 | Nama | Fungsi |
