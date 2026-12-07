@@ -1,9 +1,10 @@
 import { Check, Circle, Flame, Sparkles } from 'lucide-react';
 import BudgetBar from '../components/BudgetBar.jsx';
+import CategoryFilter, { useCategoryFilter } from '../components/CategoryFilter.jsx';
 import { CATEGORIES, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, clock, rupiah, shortDate } from '../lib/format.js';
 import { useConnected, useNow, usePomodoro, useResource } from '../lib/live.js';
+import { quoteOfDay } from '../lib/quotes.js';
 
-const MAX_TODOS = 6;
 const MAX_HABITS = 5;
 const MAX_TRANSACTIONS = 6;
 
@@ -42,6 +43,17 @@ function TopBar() {
         </span>
       </div>
     </header>
+  );
+}
+
+function DailyQuote() {
+  const now = useNow(60000);
+  const [text, author, work] = quoteOfDay(now);
+  return (
+    <figure className="card flex items-baseline justify-center gap-3 px-4 py-2 text-center">
+      <blockquote className="text-base text-neutral-100 italic">“{text}”</blockquote>
+      <figcaption className="shrink-0 text-sm text-amber-300">— {author}<span className="text-neutral-400">, {work}</span></figcaption>
+    </figure>
   );
 }
 
@@ -95,13 +107,18 @@ function Recommendations() {
 
 function Todos() {
   const { data } = useResource('/todos', 'todos:updated');
+  const { category, select, filter } = useCategoryFilter();
   const pending = data?.filter((t) => !t.isCompleted) || [];
+  const shown = filter(pending);
   return (
-    <section className="card min-h-0 flex-1 overflow-hidden p-4">
+    <section className="card flex min-h-0 flex-1 flex-col gap-2 p-4">
       <h2 className="label">Tugas prioritas ({pending.length})</h2>
-      {pending.length === 0 && <Empty data={data}>Semua tugas beres.</Empty>}
-      <ul className="mt-1">
-        {pending.slice(0, MAX_TODOS).map((todo) => (
+      <CategoryFilter todos={pending} category={category} onSelect={select} />
+      {shown.length === 0 && (
+        <Empty data={data}>{pending.length ? 'Tidak ada tugas di kategori ini.' : 'Semua tugas beres.'}</Empty>
+      )}
+      <ul className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:#404040_transparent] [scrollbar-width:thin]">
+        {shown.map((todo) => (
           <li key={todo.id} className="flex items-center gap-3 border-b border-[#222] py-1.5 last:border-0">
             <span className={`h-8 w-1.5 shrink-0 rounded-full ${PRIORITY_COLOR[todo.priority]}`} />
             <div className="min-w-0">
@@ -114,7 +131,6 @@ function Todos() {
           </li>
         ))}
       </ul>
-      <More count={pending.length - MAX_TODOS} />
     </section>
   );
 }
@@ -202,6 +218,7 @@ export default function Display() {
           <Finance />
         </div>
       </div>
+      <DailyQuote />
     </main>
   );
 }

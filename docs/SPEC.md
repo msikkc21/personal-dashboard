@@ -44,6 +44,10 @@ web/src/lib/           api, live sync, format
 
 **AI.** Cache dipakai kalau `contextHash` (todo pending + mood) sama dan umur < 3 jam, kecuali `forceRefresh`. Output model divalidasi sebelum disimpan; parse-expense menyimpan semua baris dalam satu transaksi DB atau tidak sama sekali. Tanpa `GROQ_API_KEY`, endpoint AI balas 503 dan sisanya tetap jalan.
 
+**Tugas di display.** Semua tugas aktif, filter per kategori yang diingat per perangkat; hanya daftarnya yang bisa di-scroll.
+
+**Kutipan harian.** Satu kutipan tokoh per hari di bagian paling bawah display, dari daftar tetap bersumber di `web/src/lib/quotes.js` (bukan AI, supaya tidak ada atribusi karangan).
+
 ## API
 Endpoint sesuai permintaan awal, ditambah `GET /api/ai/latest` (rekomendasi terakhir untuk display) dan `GET /api/auth/check`.
 Error: `{ "error": "pesan" }` dengan 400/401/404/502/503. Nominal dikirim sebagai number.

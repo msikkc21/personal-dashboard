@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { CATEGORIES, PRIORITIES, PRIORITY_COLOR, shortDate } from '../lib/format.js';
 import { useAction, useResource } from '../lib/live.js';
+import CategoryFilter, { useCategoryFilter } from './CategoryFilter.jsx';
 import DeleteButton from './DeleteButton.jsx';
 import Panel from './Panel.jsx';
 
@@ -12,6 +13,8 @@ export default function TodoPanel() {
   const { data, error: loadError, reload } = useResource('/todos', 'todos:updated');
   const { busy, error, run } = useAction();
   const [form, setForm] = useState(BLANK);
+  const { category, select, filter } = useCategoryFilter();
+  const shown = filter(data || []);
   const field = (name) => ({ value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) });
   const send = (path, method, body) =>
     run(async () => {
@@ -38,8 +41,10 @@ export default function TodoPanel() {
         <input className="input" type="date" aria-label="Tenggat" {...field('dueDate')} />
         <button className="btn btn-primary" disabled={busy}><Plus size={16} aria-hidden /> Tambah</button>
       </form>
-      <ul className="max-h-96 overflow-y-auto">
-        {data?.map((todo) => (
+      <CategoryFilter todos={data || []} category={category} onSelect={select} />
+      {data && shown.length === 0 && <p className="text-sm text-neutral-500">Tidak ada tugas.</p>}
+      <ul>
+        {shown.map((todo) => (
           <li key={todo.id} className="flex items-center gap-3 border-b border-[#222] py-2 last:border-0">
             <input
               type="checkbox"
