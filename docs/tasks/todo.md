@@ -21,3 +21,7 @@ Urutan: boilerplate, lalu API, lalu UI. Uji Groq asli menunggu GROQ_API_KEY.
 ## Selesai
 - [x] 11. PM2, serve web/dist, .env.example, README
 - [x] 12. Test integrasi, verifikasi di browser, review kualitas + keamanan
+
+## Sumber dana
+- [x] 13. Skema Account + Goal + TRANSFER, migrasi, API, test
+- [x] 14. UI /control dan /display, AI mengenali sumber dana

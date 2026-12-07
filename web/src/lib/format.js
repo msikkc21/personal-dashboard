@@ -5,6 +5,9 @@ export const clock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:
 
 export const shortDate = (value) => new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
 
+export const source = (t) => (t.toAccountName ? `${t.accountName} → ${t.toAccountName}` : t.accountName);
+
+export const ACCOUNT_KINDS = { SPENDING: 'Operasional', SAVINGS: 'Tabungan' };
 export const MODES = { FOCUS: 'Fokus', SHORT_BREAK: 'Istirahat pendek', LONG_BREAK: 'Istirahat panjang' };
 export const STATUSES = { IDLE: 'Siap', RUNNING: 'Berjalan', PAUSED: 'Dijeda' };
 export const CATEGORIES = { THESIS: 'Skripsi', DEV: 'Dev', PERSONAL: 'Pribadi', OTHER: 'Lainnya' };

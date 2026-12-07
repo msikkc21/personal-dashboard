@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import AccountsPanel from '../components/AccountsPanel.jsx';
 import AiPanel from '../components/AiPanel.jsx';
 import FinancePanel from '../components/FinancePanel.jsx';
 import HabitPanel from '../components/HabitPanel.jsx';
@@ -26,7 +27,10 @@ export default function Control() {
           <TodoPanel />
           <HabitPanel />
         </div>
-        <FinancePanel />
+        <div className="min-w-0 space-y-3">
+          <FinancePanel />
+          <AccountsPanel />
+        </div>
       </div>
     </main>
   );

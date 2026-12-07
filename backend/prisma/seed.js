@@ -15,6 +15,8 @@ async function main() {
     console.log('Database sudah berisi data, seed dilewati. Pakai `npm run db:seed -- --force` untuk menimpa.');
     return;
   }
+  // Akun bawaan dibuat oleh migrasi; contoh transaksi memakai akun operasional pertama.
+  const { id: accountId } = await prisma.account.findFirstOrThrow({ where: { kind: 'SPENDING' }, orderBy: { id: 'asc' } });
   await prisma.$transaction([
     prisma.todo.deleteMany(),
     prisma.habit.deleteMany(),
@@ -56,7 +58,7 @@ async function main() {
         { type: 'EXPENSE', amount: 25000, category: 'Transportasi', note: 'Bensin', createdAt: daysFromNow(-1, 8) },
         { type: 'EXPENSE', amount: 22000, category: 'Makan', note: 'Nasi padang', createdAt: daysFromNow(0, 7) },
         { type: 'EXPENSE', amount: 50000, category: 'Internet', note: 'Paket data', createdAt: daysFromNow(-2, 19) },
-      ],
+      ].map((t) => ({ ...t, accountId })),
     }),
   ]);
   console.log('Seed selesai.');

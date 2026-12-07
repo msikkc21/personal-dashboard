@@ -23,6 +23,12 @@ enum Priority {
 enum TransactionType {
   INCOME
   EXPENSE
+  TRANSFER
+}
+
+enum AccountKind {
+  SPENDING
+  SAVINGS
 }
 
 enum BudgetPeriod {
@@ -73,9 +79,36 @@ model Transaction {
   amount    Decimal         @db.Decimal(12, 2)
   category  String
   note      String?
-  createdAt DateTime        @default(now())
+  createdAt   DateTime        @default(now())
+  accountId   Int
+  account     Account         @relation("from", fields: [accountId], references: [id])
+  toAccountId Int?
+  toAccount   Account?        @relation("to", fields: [toAccountId], references: [id], onDelete: Restrict)
+  goalId      Int?
+  goal        Goal?           @relation(fields: [goalId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+}
+
+model Account {
+  id             Int           @id @default(autoincrement())
+  name           String        @unique
+  kind           AccountKind   @default(SPENDING)
+  openingBalance Decimal       @default(0) @db.Decimal(12, 2)
+  createdAt      DateTime      @default(now())
+  outgoing       Transaction[] @relation("from")
+  incoming       Transaction[] @relation("to")
+  goals          Goal[]
+}
+
+model Goal {
+  id           Int           @id @default(autoincrement())
+  name         String        @unique
+  targetAmount Decimal       @db.Decimal(12, 2)
+  accountId    Int
+  account      Account       @relation(fields: [accountId], references: [id])
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
 }
 
 model Budget {

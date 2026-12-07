@@ -1,12 +1,15 @@
 import { Check, Circle, Flame, Sparkles } from 'lucide-react';
 import BudgetBar from '../components/BudgetBar.jsx';
 import CategoryFilter, { useCategoryFilter } from '../components/CategoryFilter.jsx';
-import { CATEGORIES, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, clock, rupiah, shortDate } from '../lib/format.js';
+import GoalBar from '../components/GoalBar.jsx';
+import TransactionAmount from '../components/TransactionAmount.jsx';
+import { CATEGORIES, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, clock, rupiah, shortDate, source } from '../lib/format.js';
 import { useConnected, useNow, usePomodoro, useResource } from '../lib/live.js';
 import { quoteOfDay } from '../lib/quotes.js';
 
 const MAX_HABITS = 5;
-const MAX_TRANSACTIONS = 6;
+const MAX_TRANSACTIONS = 5;
+const MAX_GOALS = 2;
 
 const More = ({ count }) => (count > 0 ? <p className="pt-1 text-xs text-neutral-500">+{count} lainnya</p> : null);
 const Empty = ({ data, children }) => <p className="py-2 text-sm text-neutral-500">{data ? children : 'Memuat…'}</p>;
@@ -173,11 +176,26 @@ function Finance() {
     <>
       <section className="card shrink-0 space-y-3 p-4">
         <div>
-          <h2 className="label">Saldo</h2>
-          <p className={`text-4xl font-bold tabular-nums ${summary?.balance < 0 ? 'text-red-400' : 'text-emerald-300'}`}>
-            {summary ? rupiah(summary.balance) : '—'}
+          <h2 className="label">Bisa dipakai</h2>
+          <p className={`text-4xl font-bold tabular-nums ${summary?.spendable < 0 ? 'text-red-400' : 'text-emerald-300'}`}>
+            {summary ? rupiah(summary.spendable) : '—'}
           </p>
+          <dl className="mt-1 grid grid-cols-2 gap-x-4 text-xs tabular-nums">
+            {summary?.accounts.map((a) => (
+              <div key={a.id} className="flex justify-between gap-2">
+                <dt className="truncate text-neutral-400">{a.name}</dt>
+                <dd className={a.kind === 'SAVINGS' ? 'text-cyan-300' : ''}>{rupiah(a.balance)}</dd>
+              </div>
+            ))}
+            {summary?.reserved > 0 && (
+              <div className="flex justify-between gap-2">
+                <dt className="text-neutral-400">Disisihkan</dt>
+                <dd className="text-cyan-300">{rupiah(summary.reserved)}</dd>
+              </div>
+            )}
+          </dl>
         </div>
+        {summary?.goals.slice(0, MAX_GOALS).map((g) => <GoalBar key={g.id} {...g} />)}
         {summary && Object.entries(summary.budgets).map(([period, b]) => <BudgetBar key={period} period={period} {...b} />)}
       </section>
       <section className="card min-h-0 flex-1 overflow-hidden p-4">
@@ -188,11 +206,9 @@ function Finance() {
             <li key={t.id} className="flex items-center justify-between gap-3 border-b border-[#222] py-1.5 last:border-0">
               <div className="min-w-0">
                 <p className="truncate text-sm">{t.note || t.category}</p>
-                <p className="text-xs text-neutral-400">{t.category} · {shortDate(t.createdAt)}</p>
+                <p className="truncate text-xs text-neutral-400">{source(t)} · {t.category} · {shortDate(t.createdAt)}</p>
               </div>
-              <span className={`shrink-0 text-sm font-semibold tabular-nums ${t.type === 'INCOME' ? 'text-emerald-300' : 'text-amber-300'}`}>
-                {t.type === 'INCOME' ? '+' : '−'}{rupiah(t.amount)}
-              </span>
+              <TransactionAmount type={t.type} amount={t.amount} />
             </li>
           ))}
         </ul>

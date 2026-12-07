@@ -29,6 +29,10 @@ function amount(value, field = 'amount') {
   return n;
 }
 
+function balance(value, field) {
+  return value === 0 ? 0 : amount(value, field);
+}
+
 function date(value, field) {
   if (value === null || value === '') return null;
   const d = new Date(value);
@@ -36,4 +40,4 @@ function date(value, field) {
   return d;
 }
 
-module.exports = { fail, id, text, oneOf, amount, date };
+module.exports = { fail, id, text, oneOf, amount, balance, date };

@@ -12,9 +12,11 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
   execSync('npx prisma migrate deploy', { stdio: 'ignore' });
   const prisma = require('../src/lib/prisma');
   const { createApp } = require('../src/app');
-  for (const model of ['todo', 'habit', 'transaction', 'budget', 'aiInsight', 'pomodoroSession']) {
+  for (const model of ['todo', 'habit', 'transaction', 'goal', 'budget', 'aiInsight', 'pomodoroSession']) {
     await prisma[model].deleteMany();
   }
+  await prisma.account.deleteMany({ where: { name: { notIn: ['BRI', 'BCA Syariah', 'DANA'] } } });
+  await prisma.account.updateMany({ data: { openingBalance: 0 } });
 
   let calls = 0;
   const ask = async (system) => {
@@ -58,13 +60,34 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     assert.equal((await call('GET', '/habits')).body[0].isCompletedToday, true);
   });
 
-  await t.test('finance: saldo dan budget', async () => {
-    await call('POST', '/transactions', { type: 'INCOME', amount: 100000, category: 'Gaji' });
-    await call('POST', '/transactions', { type: 'EXPENSE', amount: 25000.5, category: 'Makan' });
+  await t.test('finance: sumber dana, pindah dana, target, budget', async () => {
+    const summary = async () => (await call('GET', '/finance/summary')).body;
+    const [bri, bca, dana] = (await summary()).accounts;
+    assert.deepEqual([bri.name, bca.name, dana.name], ['BRI', 'BCA Syariah', 'DANA']);
+    await call('PATCH', `/accounts/${bri.id}`, { openingBalance: 500000 });
+    await call('PATCH', `/accounts/${bca.id}`, { openingBalance: 2000000 });
+    await call('POST', '/goals', { name: 'Sepeda', targetAmount: 900000, accountId: dana.id });
+    const goal = (await summary()).goals[0];
+
+    await call('POST', '/transactions', { type: 'INCOME', amount: 100000, category: 'Gaji' }); // default BRI
+    await call('POST', '/transactions', { type: 'EXPENSE', amount: 25000.5, category: 'Makan', accountId: bri.id });
+    await call('POST', '/transactions', { type: 'TRANSFER', amount: 150000, accountId: bri.id, toAccountId: dana.id, goalId: goal.id });
     await call('PUT', '/budgets', { period: 'WEEKLY', limitAmount: 50000 });
-    const { body } = await call('GET', '/finance/summary');
-    assert.equal(body.balance, 74999.5);
-    assert.deepEqual(body.budgets.WEEKLY, { limit: 50000, spent: 25000.5 });
+
+    let s = await summary();
+    assert.deepEqual(s.accounts.map((a) => a.balance), [424999.5, 2000000, 150000]);
+    assert.deepEqual([s.spendable, s.savings, s.reserved, s.goals[0].saved], [424999.5, 2000000, 150000, 150000]);
+    assert.deepEqual(s.budgets.WEEKLY, { limit: 50000, spent: 25000.5 }); // pindah dana tidak dihitung
+
+    await call('POST', '/transactions', { type: 'TRANSFER', amount: 150000, accountId: dana.id, toAccountId: bca.id });
+    s = await summary();
+    assert.deepEqual([s.spendable, s.savings, s.reserved, s.goals[0].saved], [424999.5, 2150000, 0, 150000]);
+
+    const bad = { type: 'TRANSFER', amount: 1, accountId: bri.id };
+    assert.equal((await call('POST', '/transactions', { ...bad, toAccountId: bri.id })).status, 400);
+    assert.equal((await call('POST', '/transactions', { ...bad, toAccountId: bca.id, goalId: goal.id })).status, 400);
+    assert.equal((await call('DELETE', `/accounts/${dana.id}`)).status, 409);
+    assert.equal((await call('POST', '/accounts', { name: 'BRI' })).status, 409);
   });
 
   await t.test('pomodoro: start dan pause', async () => {
