@@ -95,6 +95,15 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     s = await summary();
     assert.deepEqual([s.spendable, s.held, s.accounts[0].balance], [349999.5, 25000, 374999.5]);
 
+    // Biaya admin: pengeluaran dari akun asal, masuk budget, ikut terhapus.
+    const moved = (await call('POST', '/transactions', { type: 'TRANSFER', amount: 100000, fee: 2500, accountId: bca.id, toAccountId: dana.id })).body;
+    const after = await summary();
+    assert.equal(after.accounts[1].balance, s.accounts[1].balance - 102500);
+    assert.equal(after.accounts[2].balance, s.accounts[2].balance + 100000);
+    assert.equal(after.budgets.WEEKLY.spent, s.budgets.WEEKLY.spent + 2500);
+    await call('DELETE', `/transactions/${moved.id}`);
+    assert.deepEqual(await summary(), s);
+
     const bad = { type: 'TRANSFER', amount: 1, accountId: bri.id };
     assert.equal((await call('POST', '/transactions', { ...bad, toAccountId: bri.id })).status, 400);
     assert.equal((await call('POST', '/transactions', { ...bad, toAccountId: bca.id, goalId: goal.id })).status, 400);
@@ -114,6 +123,30 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     await call('POST', '/ai/recommend', { forceRefresh: true });
     assert.equal(calls, 2);
     assert.equal((await call('POST', '/ai/parse-expense', { text: 'es kopi 18rb' })).body[0].amount, 18000);
+  });
+
+  await t.test('ai: pindah dana dengan biaya admin dan setoran target', async () => {
+    const before = await prisma.transaction.count();
+    const parse = async (row) => {
+      const app = createApp({ token: 'token-untuk-test-123', ask: async () => ({ transactions: [row] }), webDist: '/tidak-ada' }).listen(0);
+      const res = await fetch(`http://127.0.0.1:${app.address().port}/api/ai/parse-expense`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer token-untuk-test-123', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'x' }),
+      });
+      app.close();
+      return { status: res.status, body: await res.json() };
+    };
+    const base = { type: 'TRANSFER', amount: 50000, account: 'bri', toAccount: 'DANA Goals', fee: 1000, goal: 'laptop' };
+    assert.equal((await parse({ ...base, toAccount: 'SeaBank' })).status, 400);
+    assert.equal(await prisma.transaction.count(), before);
+    assert.equal((await parse({ ...base, account: 'bca', goal: null })).body[0].accountName, 'BCA Syariah');
+    const { body } = await parse(base);
+    assert.deepEqual(body.map((r) => [r.type, r.amount, r.accountName, r.toAccountName]), [
+      ['TRANSFER', 50000, 'BRI', 'DANA Goals'],
+      ['EXPENSE', 1000, 'BRI', null],
+    ]);
+    assert.ok(body[0].goalId);
   });
 
   await t.test('system health', async () => {

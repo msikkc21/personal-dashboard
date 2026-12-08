@@ -1,11 +1,12 @@
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../lib/api.js';
-import { rupiah } from '../lib/format.js';
+import { rupiah, source } from '../lib/format.js';
 import { useAction, useResource } from '../lib/live.js';
 import Panel from './Panel.jsx';
 
-const BLANK = { type: 'EXPENSE', amount: '', category: '', note: '', accountId: '', toAccountId: '', forGoal: '' };
+const BLANK = { type: 'EXPENSE', amount: '', category: '', note: '', accountId: '', toAccountId: '', forGoal: '', fee: '' };
+const TYPES = { EXPENSE: 'Keluar', INCOME: 'Masuk', TRANSFER: 'Pindah dana' };
 
 export default function RecordPanel() {
   const { data: summary, error: loadError } = useResource('/finance/summary', 'finance:updated');
@@ -23,13 +24,13 @@ export default function RecordPanel() {
 
   const submit = async (event) => {
     event.preventDefault();
-    const { forGoal, toAccountId, category, ...rest } = form;
+    const { forGoal, toAccountId, category, fee, ...rest } = form;
     const body = {
       ...rest,
       amount: Number(form.amount),
       accountId: from,
       ...(transfer
-        ? { toAccountId: Number(toAccountId), goalId: goals.some((g) => g.id === Number(forGoal)) ? Number(forGoal) : null }
+        ? { toAccountId: Number(toAccountId), fee: Number(fee) || 0, goalId: goals.some((g) => g.id === Number(forGoal)) ? Number(forGoal) : null }
         : { category }),
     };
     if (await send('/transactions', 'POST', body)) setForm({ ...BLANK, type: form.type });
@@ -48,12 +49,12 @@ export default function RecordPanel() {
   return (
     <Panel title="Catat transaksi" error={error || loadError}>
       <form onSubmit={parse} className="flex gap-2">
-        <input className="input flex-1" aria-label="Catat dengan kalimat" maxLength={500} required placeholder="Es kopi gula aren 18rb dan bensin 25rb" value={text} onChange={(e) => setText(e.target.value)} />
+        <input className="input flex-1" aria-label="Catat dengan kalimat" maxLength={500} required placeholder="Kopi 18rb, pindah 100rb dari BCA ke DANA admin 2500" value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn btn-primary" disabled={busy}><Sparkles size={16} aria-hidden /> Catat AI</button>
       </form>
       {parsed && (
         <p role="status" className="text-sm text-emerald-300">
-          Tercatat: {parsed.map((t) => `${t.note || t.category} ${rupiah(t.amount)} (${t.accountName})`).join(', ')}
+          Tercatat: {parsed.map((t) => `${t.note || t.category} ${rupiah(t.amount)} (${source(t)})`).join(', ')}
         </p>
       )}
 
@@ -62,11 +63,19 @@ export default function RecordPanel() {
       </div>
 
       <form onSubmit={submit} className="flex flex-wrap gap-2">
-        <select className="input" aria-label="Jenis" {...field('type')}>
-          <option value="EXPENSE">Keluar</option>
-          <option value="INCOME">Masuk</option>
-          <option value="TRANSFER">Pindah dana</option>
-        </select>
+        <div role="group" aria-label="Jenis" className="grid w-full grid-cols-3 gap-2">
+          {Object.entries(TYPES).map(([type, label]) => (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={form.type === type}
+              className={`btn ${form.type === type ? 'border-cyan-400 text-cyan-300' : 'text-neutral-400'}`}
+              onClick={() => setForm({ ...form, type })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <input className="input flex-1" type="number" min="1" step="any" required placeholder="Nominal" aria-label="Nominal" {...field('amount')} />
         {!transfer && <input className="input flex-1" required maxLength={50} placeholder="Kategori" aria-label="Kategori" {...field('category')} />}
         <div className="flex w-full gap-2">
@@ -80,6 +89,9 @@ export default function RecordPanel() {
             </select>
           )}
         </div>
+        {transfer && (
+          <input className="input w-full" type="number" min="0" step="any" placeholder="Biaya admin (opsional)" aria-label="Biaya admin" {...field('fee')} />
+        )}
         {transfer && goals.length > 0 && (
           <select className="input w-full" aria-label="Setoran target" {...field('forGoal')}>
             <option value="">Bukan setoran target</option>

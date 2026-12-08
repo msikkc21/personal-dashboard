@@ -3,7 +3,7 @@ const prisma = require('../lib/prisma');
 const v = require('../lib/validate');
 const { asyncHandler } = require('../lib/http');
 const { broadcast } = require('../lib/sse');
-const { ACCOUNT_NAMES, serialize, defaultAccount, summary } = require('../services/finance');
+const { ACCOUNT_NAMES, serialize, defaultAccount, summary, createWithFee } = require('../services/finance');
 
 router.get('/transactions', asyncHandler(async (req, res) => {
   const take = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 200);
@@ -32,7 +32,9 @@ async function transactionData({ type, amount, category, note, accountId, toAcco
 }
 
 router.post('/transactions', asyncHandler(async (req, res) => {
-  const row = await prisma.transaction.create({ data: await transactionData(req.body), include: ACCOUNT_NAMES });
+  const data = await transactionData(req.body);
+  const fee = data.type === 'TRANSFER' && req.body.fee ? v.amount(req.body.fee, 'fee') : 0;
+  const [row] = await prisma.$transaction((db) => createWithFee(db, data, fee));
   broadcast('finance:updated');
   res.status(201).json(serialize(row));
 }));

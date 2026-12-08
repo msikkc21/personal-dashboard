@@ -17,6 +17,21 @@ const serialize = ({ account, toAccount, ...row }) => ({
   toAccountName: toAccount?.name || null,
 });
 
+// Simpan satu transaksi; biaya admin jadi pengeluaran dari akun asal dan ikut terhapus bersama pindahannya.
+// Mengembalikan baris yang dibuat (pindahan, lalu biayanya kalau ada).
+async function createWithFee(db, data, fee) {
+  const rows = [await db.transaction.create({ data, include: ACCOUNT_NAMES })];
+  if (fee) {
+    rows.push(
+      await db.transaction.create({
+        data: { type: 'EXPENSE', amount: fee, category: 'Biaya admin', accountId: data.accountId, feeOfId: rows[0].id },
+        include: ACCOUNT_NAMES,
+      }),
+    );
+  }
+  return rows;
+}
+
 // Akun operasional pertama (BRI pada data bawaan).
 function defaultAccount(accounts) {
   const account = accounts.find((a) => a.kind === 'SPENDING') || accounts[0];
@@ -104,4 +119,4 @@ async function summary(now = new Date()) {
   return { ...balances(accounts, goals, transfers, flows, received, deposits), budgets };
 }
 
-module.exports = { ACCOUNT_NAMES, periodStart, serialize, defaultAccount, summary };
+module.exports = { createWithFee, ACCOUNT_NAMES, periodStart, serialize, defaultAccount, summary };

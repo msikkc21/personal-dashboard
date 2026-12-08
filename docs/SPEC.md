@@ -38,7 +38,9 @@ web/src/lib/           api, live sync, format
 
 **Habit.** Centang: streak +1. Batal centang di hari yang sama: streak -1. Terlewat satu hari penuh: streak 0. Rollover jalan lewat cron `0 0 * * *`, saat start, dan saat habit dibaca (mesin bisa sleep).
 
-**Finance.** Tiap transaksi punya sumber dana (akun). Akun berjenis `SPENDING` atau `SAVINGS`, dengan saldo awal. Bawaan: BRI (operasional, default), BCA Syariah (tabungan), DANA. Jenis transaksi: INCOME, EXPENSE, TRANSFER (tidak masuk budget). Progress budget = EXPENSE periode berjalan / limit.
+**Finance.** Tiap transaksi punya sumber dana (akun). Akun berjenis `SPENDING` atau `SAVINGS`, dengan saldo awal. Bawaan: BRI (operasional, default), BCA Syariah (tabungan), DANA. Jenis transaksi: INCOME, EXPENSE, TRANSFER (tidak masuk budget). Biaya admin pindah dana disimpan sebagai EXPENSE terpisah dari akun asal (masuk budget), dan ikut terhapus bersama pindahannya. Progress budget = EXPENSE periode berjalan / limit.
+
+**Catat AI.** Mengenali pemasukan, pengeluaran, dan pindah dana (beserta biaya admin dan setoran target). Akun yang tidak dikenal ditolak, tidak ditebak.
 
 **Target.** Contoh "Sepeda" (mengganti tabungan yang terpakai): punya nominal dan akun pengumpul (akun apa saja, mis. DANA atau DANA Goals berjenis `SAVINGS`). Progres = jumlah TRANSFER yang ditandai target itu. "Uang disisihkan" = progres dikurangi pindahan dari akun pengumpul ke akun tabungan (dibatasi 0..saldo akun). "Bisa dipakai" = saldo semua akun SPENDING dikurangi saldo mengendap dan uang disisihkan. Saldo mengendap diatur per akun (BRI: Rp25.000).
 

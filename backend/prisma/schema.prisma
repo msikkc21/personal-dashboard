@@ -86,6 +86,9 @@ model Transaction {
   toAccount   Account?        @relation("to", fields: [toAccountId], references: [id], onDelete: Restrict)
   goalId      Int?
   goal        Goal?           @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  feeOfId     Int?            // biaya admin milik pindah dana ini
+  feeOf       Transaction?    @relation("fee", fields: [feeOfId], references: [id], onDelete: Cascade)
+  fees        Transaction[]   @relation("fee")
 
   @@index([createdAt])
 }
