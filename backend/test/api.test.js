@@ -141,6 +141,8 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     assert.equal((await parse({ ...base, toAccount: 'SeaBank' })).status, 400);
     assert.equal(await prisma.transaction.count(), before);
     assert.equal((await parse({ ...base, account: 'bca', goal: null })).body[0].accountName, 'BCA Syariah');
+    // parse() mengirim teks "x", jadi tanpa field goal tidak boleh ditandai.
+    assert.equal((await parse({ ...base, goal: null, fee: 0 })).body[0].goalId, null);
     const { body } = await parse(base);
     assert.deepEqual(body.map((r) => [r.type, r.amount, r.accountName, r.toAccountName]), [
       ['TRANSFER', 50000, 'BRI', 'DANA Goals'],
