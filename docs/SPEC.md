@@ -52,6 +52,8 @@ web/src/lib/           api, live sync, format
 
 **Tugas di display.** Semua tugas aktif, filter per kategori yang diingat per perangkat; hanya daftarnya yang bisa di-scroll.
 
+**Habit di display.** Bisa dicentang langsung dari `/display`; semua habit tampil, daftarnya bisa di-scroll.
+
 **Kutipan harian.** Satu kutipan tokoh per hari di bagian paling bawah display, dari daftar tetap bersumber di `web/src/lib/quotes.js` (bukan AI, supaya tidak ada atribusi karangan).
 
 ## API

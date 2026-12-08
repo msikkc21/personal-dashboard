@@ -4,14 +4,13 @@ import CategoryFilter, { useCategoryFilter } from '../components/CategoryFilter.
 import GoalBar from '../components/GoalBar.jsx';
 import TransactionAmount from '../components/TransactionAmount.jsx';
 import { CATEGORIES, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, clock, rupiah, shortDate, source } from '../lib/format.js';
-import { useConnected, useNow, usePomodoro, useResource } from '../lib/live.js';
+import { api } from '../lib/api.js';
+import { useAction, useConnected, useNow, usePomodoro, useResource } from '../lib/live.js';
 import { quoteOfDay } from '../lib/quotes.js';
 
-const MAX_HABITS = 5;
 const MAX_TRANSACTIONS = 5;
 const MAX_GOALS = 2;
 
-const More = ({ count }) => (count > 0 ? <p className="pt-1 text-xs text-neutral-500">+{count} lainnya</p> : null);
 const Empty = ({ data, children }) => <p className="py-2 text-sm text-neutral-500">{data ? children : 'Memuat…'}</p>;
 
 function TopBar() {
@@ -139,32 +138,48 @@ function Todos() {
 }
 
 function Habits() {
-  const { data } = useResource('/habits', 'habits:updated');
+  const { data, reload } = useResource('/habits', 'habits:updated');
+  const { busy, error, run } = useAction();
+  const toggle = (id) =>
+    run(async () => {
+      await api(`/habits/${id}/toggle`, { method: 'PATCH' });
+      await reload();
+    });
+
   return (
     <section className="card shrink-0 p-4">
       <h2 className="label">
         Habit harian {data && `(${data.filter((h) => h.isCompletedToday).length}/${data.length})`}
       </h2>
+      {error && <p role="alert" className="text-xs text-amber-400">{error}</p>}
       {!data?.length && <Empty data={data}>Belum ada habit.</Empty>}
-      <ul className="mt-1">
-        {data?.slice(0, MAX_HABITS).map((habit) => (
-          <li key={habit.id} className="flex items-center gap-3 py-1">
-            <span
-              aria-label={habit.isCompletedToday ? 'selesai' : 'belum'}
-              className={`flex size-5 shrink-0 items-center justify-center rounded border ${habit.isCompletedToday ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-neutral-500'}`}
+      <ul className="mt-1 max-h-44 overflow-y-auto [scrollbar-color:#404040_transparent] [scrollbar-width:thin]">
+        {data?.map((habit) => (
+          <li key={habit.id}>
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={habit.isCompletedToday}
+              disabled={busy}
+              onClick={() => toggle(habit.id)}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-md px-1 py-1.5 text-left hover:bg-[#1c1c1c] focus-visible:outline-2 focus-visible:outline-cyan-400"
             >
-              {habit.isCompletedToday && <Check size={14} strokeWidth={3} />}
-            </span>
-            <span className={`min-w-0 flex-1 truncate text-sm ${habit.isCompletedToday ? 'text-neutral-400 line-through' : ''}`}>
-              {habit.title}
-            </span>
-            <span className="flex items-center gap-1 rounded-full border border-amber-400/40 px-2 text-xs text-amber-300 tabular-nums">
-              <Flame size={12} aria-hidden /> {habit.streakCount}
-            </span>
+              <span
+                aria-hidden
+                className={`flex size-5 shrink-0 items-center justify-center rounded border ${habit.isCompletedToday ? 'border-emerald-400 bg-emerald-400 text-black' : 'border-neutral-500'}`}
+              >
+                {habit.isCompletedToday && <Check size={14} strokeWidth={3} />}
+              </span>
+              <span className={`min-w-0 flex-1 truncate text-sm ${habit.isCompletedToday ? 'text-neutral-400 line-through' : ''}`}>
+                {habit.title}
+              </span>
+              <span className="flex items-center gap-1 rounded-full border border-amber-400/40 px-2 text-xs text-amber-300 tabular-nums">
+                <Flame size={12} aria-hidden /> {habit.streakCount}
+              </span>
+            </button>
           </li>
         ))}
       </ul>
-      <More count={(data?.length || 0) - MAX_HABITS} />
     </section>
   );
 }
