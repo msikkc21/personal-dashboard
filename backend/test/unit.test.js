@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const habits = require('../src/services/habits');
 const { periodStart } = require('../src/services/finance');
-const { remaining, transition } = require('../src/services/pomodoro');
+const { remaining, remainingMs, transition } = require('../src/services/pomodoro');
 const ai = require('../src/services/ai');
 
 const now = new Date('2026-12-09T10:00:00+07:00'); // Rabu
@@ -38,6 +38,7 @@ test('pomodoro: sisa waktu dihitung dari startedAt', () => {
   const idle = { status: 'IDLE', durationSec: 1500, remainingSec: 1500 };
   const running = { ...idle, ...transition(idle, 'START', undefined, now) };
   assert.equal(remaining(running, new Date(+now + 90_000)), 1410);
+  assert.equal(remainingMs(running, new Date(+now + 90_400)), 1_409_600);
   const paused = { ...running, ...transition(running, 'PAUSE', undefined, new Date(+now + 90_000)) };
   assert.equal(paused.status, 'PAUSED');
   assert.equal(remaining(paused, new Date(+now + 999_000)), 1410);

@@ -82,10 +82,21 @@ export function useNow(intervalMs = 1000) {
 
 export function usePomodoro() {
   const { data, error, receivedAt } = useResource('/pomodoro', 'pomodoro:updated', 15000);
-  const now = useNow(500);
-  if (!data) return { session: null, remaining: 0, error };
-  const elapsed = data.status === 'RUNNING' ? Math.floor(Math.max(now - receivedAt, 0) / 1000) : 0;
-  return { session: data, remaining: Math.max(data.remainingSec - elapsed, 0), error };
+  const [remaining, setRemaining] = useState(0);
+
+  useEffect(() => {
+    if (!data) return undefined;
+    const running = data.status === 'RUNNING';
+    const endsAt = receivedAt + data.remainingMs;
+    const tick = () => setRemaining(Math.ceil(Math.max(running ? endsAt - Date.now() : data.remainingMs, 0) / 1000));
+    tick();
+    if (!running) return undefined;
+    // Sering dicek, tapi React hanya merender ulang saat angkanya berubah.
+    const timer = setInterval(tick, 100);
+    return () => clearInterval(timer);
+  }, [data, receivedAt]);
+
+  return { session: data, remaining, error };
 }
 
 // Untuk tombol/form: cegah klik ganda dan tampilkan error.

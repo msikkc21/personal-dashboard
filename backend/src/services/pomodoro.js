@@ -10,6 +10,12 @@ function remaining(session, now = new Date()) {
   return Math.max(session.remainingSec - elapsed, 0);
 }
 
+// Sisa waktu presisi, supaya semua layar berganti angka di saat yang sama.
+function remainingMs(session, now = new Date()) {
+  if (session.status !== 'RUNNING') return session.remainingSec * 1000;
+  return Math.max(session.remainingSec * 1000 - (now - session.startedAt), 0);
+}
+
 // Perubahan state untuk satu aksi; murni supaya mudah dites.
 function transition(session, action, mode, now = new Date()) {
   const left = remaining(session, now);
@@ -64,7 +70,7 @@ async function view(session) {
   const activeTodo = session.activeTodoId
     ? await prisma.todo.findUnique({ where: { id: session.activeTodoId }, select: { id: true, title: true } })
     : null;
-  return { ...session, remainingSec: remaining(session), activeTodo };
+  return { ...session, remainingSec: remaining(session), remainingMs: remainingMs(session), activeTodo };
 }
 
 async function act(action, { mode, activeTodoId }) {
@@ -81,4 +87,4 @@ async function resume() {
   scheduleFinish(await getSession());
 }
 
-module.exports = { PRESETS, remaining, transition, getSession, view, act, resume };
+module.exports = { PRESETS, remaining, remainingMs, transition, getSession, view, act, resume };
