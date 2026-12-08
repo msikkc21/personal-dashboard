@@ -26,6 +26,20 @@ class QueueItem {
   Map<String, dynamic> get body => {...payload, 'clientId': id, 'occurredAt': occurredAt.toUtc().toIso8601String()};
 }
 
+/// Kalimat yang diketik. [drafts] null berarti belum diterjemahkan.
+class Sentence {
+  Sentence({required this.id, required this.createdAt, required this.text, this.drafts, this.error});
+
+  final String id;
+  final DateTime createdAt;
+  final String text;
+  final List<QueueItem>? drafts;
+  final String? error;
+}
+
+const _sentences =
+    'CREATE TABLE sentences (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, text TEXT NOT NULL, drafts TEXT, error TEXT)';
+
 /// Antrean transaksi dan cache kecil, disimpan di HP.
 class QueueStore {
   QueueStore(this._db);
@@ -36,12 +50,14 @@ class QueueStore {
     final db = await (factory ?? databaseFactory).openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
+        onUpgrade: (db, _, _) => db.execute(_sentences),
         onCreate: (db, _) async {
           await db.execute(
             'CREATE TABLE queue (id TEXT PRIMARY KEY, occurred_at INTEGER NOT NULL, payload TEXT NOT NULL, attempted INTEGER NOT NULL DEFAULT 0, error TEXT)',
           );
           await db.execute('CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+          await db.execute(_sentences);
         },
       ),
     );
@@ -93,6 +109,67 @@ class QueueStore {
       _db.update('queue', {'error': message}, where: 'id = ?', whereArgs: [id]);
 
   Future<void> remove(String id) => _db.delete('queue', where: 'id = ?', whereArgs: [id]);
+
+  Future<List<Sentence>> sentences() async {
+    final rows = await _db.query('sentences', orderBy: 'created_at, rowid');
+    return rows.map((r) {
+      final at = DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int);
+      final drafts = r['drafts'] as String?;
+      return Sentence(
+        id: r['id'] as String,
+        createdAt: at,
+        text: r['text'] as String,
+        error: r['error'] as String?,
+        drafts: drafts == null
+            ? null
+            : [
+                for (final d in jsonDecode(drafts) as List)
+                  QueueItem(id: d['id'] as String, occurredAt: at, payload: d['payload'] as Map<String, dynamic>),
+              ],
+      );
+    }).toList();
+  }
+
+  Future<void> addSentence(String text, DateTime at) =>
+      _db.insert('sentences', {'id': newClientId(), 'created_at': at.millisecondsSinceEpoch, 'text': text});
+
+  /// Id draf dibuat di sini dan dipakai sebagai clientId, jadi satu draf hanya bisa tersimpan sekali.
+  Future<void> setDrafts(String id, List<Map<String, dynamic>> payloads) => _db.update(
+    'sentences',
+    {
+      'drafts': jsonEncode([
+        for (final p in payloads) {'id': newClientId(), 'payload': p},
+      ]),
+    },
+    where: 'id = ?',
+    whereArgs: [id],
+  );
+
+  Future<void> failSentence(String id, String message) =>
+      _db.update('sentences', {'error': message}, where: 'id = ?', whereArgs: [id]);
+
+  Future<void> removeSentence(String id) => _db.delete('sentences', where: 'id = ?', whereArgs: [id]);
+
+  /// Keluarkan satu draf; kalau [keep] diisi, masukkan ke antrean sekaligus.
+  Future<void> takeDraft(String sentenceId, String draftId, {QueueItem? keep}) => _db.transaction((txn) async {
+    final rows = await txn.query('sentences', where: 'id = ?', whereArgs: [sentenceId]);
+    if (rows.isEmpty || rows.first['drafts'] == null) return;
+    final drafts = jsonDecode(rows.first['drafts'] as String) as List;
+    final rest = drafts.where((d) => d['id'] != draftId).toList();
+    if (rest.length == drafts.length) return;
+    if (keep != null) {
+      await txn.insert('queue', {
+        'id': keep.id,
+        'occurred_at': keep.occurredAt.millisecondsSinceEpoch,
+        'payload': jsonEncode(keep.payload),
+      });
+    }
+    if (rest.isEmpty) {
+      await txn.delete('sentences', where: 'id = ?', whereArgs: [sentenceId]);
+    } else {
+      await txn.update('sentences', {'drafts': jsonEncode(rest)}, where: 'id = ?', whereArgs: [sentenceId]);
+    }
+  });
 
   Future<String?> read(String key) async {
     final rows = await _db.query('cache', where: 'key = ?', whereArgs: [key]);

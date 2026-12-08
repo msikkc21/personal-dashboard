@@ -28,7 +28,9 @@ module.exports = function aiRoutes(ask) {
   }));
 
   router.post('/parse-expense', asyncHandler(async (req, res) => {
-    const rows = await ai.parseExpense(v.text(req.body.text, 'text', 500), ask);
+    const preview = req.body.preview === true;
+    const rows = await ai.parseExpense(v.text(req.body.text, 'text', 500), ask, { preview });
+    if (preview) return res.json(rows);
     broadcast('finance:updated');
     res.status(201).json(rows.map(serialize));
   }));

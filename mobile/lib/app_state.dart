@@ -6,6 +6,7 @@ import 'data/api.dart';
 import 'data/queue.dart';
 import 'data/settings.dart';
 import 'sync/sender.dart';
+import 'sync/translate.dart';
 
 class AppState extends ChangeNotifier {
   AppState(this.store);
@@ -17,6 +18,7 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic>? summary;
   DateTime? fetchedAt;
   List<QueueItem> queue = [];
+  List<Sentence> sentences = [];
   String? message;
   bool busy = false;
   bool _again = false;
@@ -38,6 +40,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> reloadQueue() async {
     queue = await store.all();
+    sentences = await store.sentences();
     notifyListeners();
   }
 
@@ -60,10 +63,12 @@ class AppState extends ChangeNotifier {
       await store.write('summary', jsonEncode(fresh));
       await store.write('fetchedAt', fetchedAt!.toIso8601String());
       message = null;
+      notifyListeners(); // saldo tampil dulu, AI bisa agak lama
+      await translate(store, api);
     } on Unauthorized {
       message = 'Token salah. Periksa di Pengaturan.';
-    } on Unreachable {
-      message = 'Server tidak terjangkau. Catatan tetap tersimpan di HP.';
+    } on Unreachable catch (e) {
+      message = e.message ?? 'Server tidak terjangkau. Catatan tetap tersimpan di HP.';
     } on Rejected catch (e) {
       message = e.message;
     } finally {
@@ -87,6 +92,24 @@ class AppState extends ChangeNotifier {
     await reloadQueue();
     refresh(); // sengaja tidak ditunggu
     return true;
+  }
+
+  Future<void> addSentence(String text) async {
+    await store.addSentence(text, DateTime.now());
+    await reloadQueue();
+    refresh(); // sengaja tidak ditunggu
+  }
+
+  Future<void> removeSentence(String id) async {
+    await store.removeSentence(id);
+    await reloadQueue();
+  }
+
+  /// Draf disetujui ([keep]) atau dibuang (null).
+  Future<void> takeDraft(String sentenceId, String draftId, {QueueItem? keep}) async {
+    await store.takeDraft(sentenceId, draftId, keep: keep);
+    await reloadQueue();
+    if (keep != null) refresh();
   }
 
   Future<void> delete(String id) async {

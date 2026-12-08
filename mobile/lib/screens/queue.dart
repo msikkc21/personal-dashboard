@@ -5,20 +5,20 @@ import '../data/queue.dart';
 import '../format.dart';
 import 'record.dart';
 
+String describe(AppState state, QueueItem item) {
+  final p = item.payload;
+  String name(Object? id) =>
+      state.accounts.where((a) => a['id'] == id).map((a) => a['name'] as String).firstOrNull ?? 'akun terhapus';
+  final where = p['type'] == 'TRANSFER'
+      ? '${name(p['accountId'])} → ${name(p['toAccountId'])}'
+      : '${p['category']} · ${name(p['accountId'])}';
+  return '${typeLabels[p['type']]} ${rupiah(p['amount'] as num)} · $where';
+}
+
 class QueueScreen extends StatelessWidget {
   const QueueScreen({super.key, required this.state});
 
   final AppState state;
-
-  String _title(QueueItem item) {
-    final p = item.payload;
-    String name(Object? id) =>
-        state.accounts.where((a) => a['id'] == id).map((a) => a['name'] as String).firstOrNull ?? 'akun terhapus';
-    final where = p['type'] == 'TRANSFER'
-        ? '${name(p['accountId'])} → ${name(p['toAccountId'])}'
-        : '${p['category']} · ${name(p['accountId'])}';
-    return '${typeLabels[p['type']]} ${rupiah(p['amount'] as num)} · $where';
-  }
 
   Future<void> _confirmDelete(BuildContext context, QueueItem item) async {
     final yes = await showDialog<bool>(
@@ -53,7 +53,7 @@ class QueueScreen extends StatelessWidget {
         for (final item in state.queue)
           Card(
             child: ListTile(
-              title: Text(_title(item)),
+              title: Text(describe(state, item)),
               subtitle: Text(
                 item.error == null
                     ? '${dateTime(item.occurredAt)} · menunggu'

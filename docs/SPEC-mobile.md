@@ -62,3 +62,24 @@ cd mobile && flutter run | flutter test | flutter analyze | flutter build apk --
 1. APK terpasang di HP dan tersambung ke V110 lewat Tailscale.
 2. Catatan yang dibuat dalam mode pesawat muncul tepat sekali di `/display`, dengan waktu aslinya.
 3. `flutter test`, `flutter analyze`, dan test backend bersih.
+
+# Tahap 2: Catat pakai kalimat
+
+## Alur
+1. Ketik di Beranda, mis. "kopi 18rb pake bri" (boleh beberapa transaksi sekaligus).
+2. Kalimat disimpan di HP, lalu diterjemahkan AI di server menjadi **draf**.
+3. Draf ditampilkan untuk dicek: bisa disimpan, diubah di form, atau dibuang.
+4. Yang disimpan masuk antrean seperti catatan manual.
+
+## Perilaku
+- Tidak ada draf yang terkirim tanpa disetujui.
+- Tanpa koneksi: kalimatnya menunggu, diterjemahkan saat app dibuka dan server terjangkau.
+- Waktu transaksi = waktu kalimat diketik (bisa diubah di form). Kata seperti "kemarin" belum diartikan.
+- AI tidak bisa mengartikan (mis. akun tidak dikenal): pesannya tampil, kalimat bisa diubah atau dibuang.
+- Manual tetap ada.
+
+## Perubahan server
+`POST /api/ai/parse-expense` menerima `preview: true`: balas draf tanpa menyimpan. Tanpa `preview`, perilaku web tetap.
+
+## Di luar tahap ini
+Foto struk, notifikasi bank, tombol rekam suara (bisa pakai mikrofon keyboard).

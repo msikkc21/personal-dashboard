@@ -151,6 +151,15 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     assert.ok(body[0].goalId);
   });
 
+  await t.test('ai: preview mengembalikan draf tanpa menyimpan', async () => {
+    const before = await prisma.transaction.count();
+    const { status, body } = await call('POST', '/ai/parse-expense', { text: 'es kopi 18rb', preview: true });
+    assert.equal(status, 200);
+    assert.equal(body[0].amount, 18000);
+    assert.ok(body[0].accountId);
+    assert.equal(await prisma.transaction.count(), before);
+  });
+
   await t.test('ai: saran habit tidak disimpan dan tidak mengulang', async () => {
     const before = await prisma.habit.count();
     const app = createApp({

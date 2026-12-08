@@ -3,7 +3,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Server tidak terjangkau atau sedang bermasalah: coba lagi nanti.
-class Unreachable implements Exception {}
+class Unreachable implements Exception {
+  Unreachable([this.message]);
+
+  /// Pesan dari server, kalau servernya sempat menjawab.
+  final String? message;
+}
 
 /// Token salah.
 class Unauthorized implements Exception {}
@@ -33,15 +38,26 @@ class Api {
 
   Future<void> postTransaction(Map<String, dynamic> body) => _send('POST', '/transactions', body);
 
-  Future<Object?> _send(String method, String path, [Map<String, dynamic>? body]) async {
+  /// Terjemahkan kalimat menjadi draf transaksi. Server tidak menyimpan apa pun.
+  Future<List<Map<String, dynamic>>> parse(String text) async {
+    final data = await _send('POST', '/ai/parse-expense', {'text': text, 'preview': true}, const Duration(seconds: 45));
+    if (data is! List) throw Unreachable();
+    return data.cast<Map<String, dynamic>>();
+  }
+
+  Future<Object?> _send(
+    String method,
+    String path, [
+    Map<String, dynamic>? body,
+    Duration limit = const Duration(seconds: 10),
+  ]) async {
     final http.Response response;
     try {
       final request = http.Request(method, Uri.parse('$baseUrl/api$path'))
         ..headers['Authorization'] = 'Bearer $token'
         ..headers['Content-Type'] = 'application/json';
       if (body != null) request.body = jsonEncode(body);
-      response = await http.Response.fromStream(await _client.send(request).timeout(const Duration(seconds: 10)))
-          .timeout(const Duration(seconds: 10));
+      response = await http.Response.fromStream(await _client.send(request).timeout(limit)).timeout(limit);
     } catch (_) {
       throw Unreachable();
     }
@@ -58,6 +74,6 @@ class Api {
     if (const {400, 404, 409, 413}.contains(status) && data is Map && data['error'] is String) {
       throw Rejected(data['error'] as String);
     }
-    throw Unreachable();
+    throw Unreachable(data is Map && data['error'] is String ? data['error'] as String : null);
   }
 }

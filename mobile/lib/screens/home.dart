@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../format.dart';
+import 'sentences.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.state});
@@ -25,6 +26,7 @@ class HomeScreen extends StatelessWidget {
                 title: Text(state.message!),
               ),
             ),
+          if (state.configured) SentencesPanel(state: state),
           if (summary == null)
             Padding(
               padding: const EdgeInsets.all(24),

@@ -6,10 +6,13 @@ import '../data/queue.dart';
 import '../format.dart';
 
 class RecordScreen extends StatefulWidget {
-  const RecordScreen({super.key, required this.state, this.editing});
+  const RecordScreen({super.key, required this.state, this.editing, this.sentenceId});
 
   final AppState state;
   final QueueItem? editing;
+
+  /// Diisi kalau [editing] adalah draf dari kalimat.
+  final String? sentenceId;
 
   @override
   State<RecordScreen> createState() => _RecordScreenState();
@@ -64,7 +67,7 @@ class _RecordScreenState extends State<RecordScreen> {
     final transfer = _type == 'TRANSFER';
     final goals = widget.state.goals.where((g) => g['accountId'] == _to);
     final item = QueueItem(
-      id: newClientId(),
+      id: widget.sentenceId != null ? widget.editing!.id : newClientId(),
       occurredAt: _at,
       payload: {
         'type': _type,
@@ -77,7 +80,12 @@ class _RecordScreenState extends State<RecordScreen> {
         if (transfer && goals.any((g) => g['id'] == _goal)) 'goalId': _goal,
       },
     );
-    final saved = await widget.state.save(item, replacing: widget.editing?.id);
+    var saved = true;
+    if (widget.sentenceId != null) {
+      await widget.state.takeDraft(widget.sentenceId!, item.id, keep: item);
+    } else {
+      saved = await widget.state.save(item, replacing: widget.editing?.id);
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(saved ? 'Tersimpan di HP' : 'Catatan itu sudah terkirim, tidak bisa diubah')),

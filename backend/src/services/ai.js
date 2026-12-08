@@ -135,7 +135,7 @@ async function suggestHabits(request, ask = groqJson) {
   });
 }
 
-async function parseExpense(input, ask = groqJson) {
+async function parseExpense(input, ask = groqJson, { preview = false } = {}) {
   const accounts = await prisma.account.findMany({ orderBy: { id: 'asc' } });
   const goals = await prisma.goal.findMany();
   const fallback = defaultAccount(accounts);
@@ -176,6 +176,9 @@ async function parseExpense(input, ask = groqJson) {
     if (target && target.accountId === data.toAccountId) data.goalId = target.id;
     return { data, fee };
   });
+
+  // Draf untuk dicek dulu di app; belum disimpan.
+  if (preview) return rows.map(({ data, fee }) => ({ ...data, fee }));
 
   // Semua tersimpan atau tidak sama sekali.
   return prisma.$transaction(async (db) => {
