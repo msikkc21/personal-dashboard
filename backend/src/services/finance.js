@@ -24,7 +24,7 @@ async function createWithFee(db, data, fee) {
   if (fee) {
     rows.push(
       await db.transaction.create({
-        data: { type: 'EXPENSE', amount: fee, category: 'Biaya admin', accountId: data.accountId, feeOfId: rows[0].id },
+        data: { type: 'EXPENSE', amount: fee, category: 'Biaya admin', accountId: data.accountId, feeOfId: rows[0].id, createdAt: rows[0].createdAt },
         include: ACCOUNT_NAMES,
       }),
     );

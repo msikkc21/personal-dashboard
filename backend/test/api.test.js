@@ -168,6 +168,22 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     assert.equal(await prisma.habit.count(), before);
   });
 
+  await t.test('kiriman HP: tidak dobel dan memakai waktu asli', async () => {
+    const body = { type: 'TRANSFER', amount: 10000, fee: 500, accountId: undefined, clientId: 'hp-1', occurredAt: '2026-12-01T03:00:00.000Z' };
+    const [, bca] = (await call('GET', '/finance/summary')).body.accounts;
+    body.toAccountId = bca.id;
+    const before = await prisma.transaction.count();
+    const [a, b] = await Promise.all([call('POST', '/transactions', body), call('POST', '/transactions', body)]);
+    const again = await call('POST', '/transactions', body);
+    assert.deepEqual([a.body.id, b.body.id], [again.body.id, again.body.id]);
+    assert.equal(again.status, 200);
+    assert.equal(await prisma.transaction.count(), before + 2);
+    const rows = await prisma.transaction.findMany({ orderBy: { id: 'desc' }, take: 2 });
+    assert.deepEqual(rows.map((r) => r.createdAt.toISOString()), [body.occurredAt, body.occurredAt]);
+    const future = { ...body, clientId: 'hp-2', occurredAt: '2099-01-01T00:00:00.000Z' };
+    assert.equal((await call('POST', '/transactions', future)).status, 400);
+  });
+
   await t.test('system health', async () => {
     const { body } = await call('GET', '/system/health');
     assert.equal(body.database, 'up');

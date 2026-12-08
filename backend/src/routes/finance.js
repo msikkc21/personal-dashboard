@@ -31,12 +31,41 @@ async function transactionData({ type, amount, category, note, accountId, toAcco
   return data;
 }
 
-router.post('/transactions', asyncHandler(async (req, res) => {
-  const data = await transactionData(req.body);
-  const fee = data.type === 'TRANSFER' && req.body.fee ? v.amount(req.body.fee, 'fee') : 0;
+function occurredAt(value) {
+  const at = v.date(value, 'occurredAt');
+  if (at && at - Date.now() > 24 * 60 * 60 * 1000) v.fail('Waktu transaksi tidak boleh di masa depan');
+  return at;
+}
+
+// Server hanya satu proses, jadi cukup antre per clientId di memori.
+const inFlight = new Map();
+
+function oneAtATime(key, task) {
+  const next = (inFlight.get(key) || Promise.resolve()).catch(() => {}).then(task);
+  inFlight.set(key, next);
+  return next.finally(() => inFlight.get(key) === next && inFlight.delete(key));
+}
+
+// Kiriman ulang dari HP dengan clientId yang sama tidak disimpan dua kali.
+async function save(body, clientId) {
+  if (clientId) {
+    const existing = await prisma.transaction.findUnique({ where: { clientId }, include: ACCOUNT_NAMES });
+    if (existing) return { status: 200, row: existing };
+  }
+  const data = await transactionData(body);
+  const fee = data.type === 'TRANSFER' && body.fee ? v.amount(body.fee, 'fee') : 0;
+  if (clientId) data.clientId = clientId;
+  if (body.occurredAt) data.createdAt = occurredAt(body.occurredAt);
   const [row] = await prisma.$transaction((db) => createWithFee(db, data, fee));
   broadcast('finance:updated');
-  res.status(201).json(serialize(row));
+  return { status: 201, row };
+}
+
+router.post('/transactions', asyncHandler(async (req, res) => {
+  const clientId = req.body.clientId ? v.text(req.body.clientId, 'clientId', 64) : null;
+  const run = () => save(req.body, clientId);
+  const { status, row } = await (clientId ? oneAtATime(clientId, run) : run());
+  res.status(status).json(serialize(row));
 }));
 
 router.delete('/transactions/:id', asyncHandler(async (req, res) => {
