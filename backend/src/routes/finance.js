@@ -64,6 +64,7 @@ function accountData(body) {
   if (body.name !== undefined) data.name = v.text(body.name, 'name', 50);
   if (body.kind !== undefined) data.kind = v.oneOf(body.kind, 'kind', ['SPENDING', 'SAVINGS']);
   if (body.openingBalance !== undefined) data.openingBalance = v.balance(body.openingBalance, 'openingBalance');
+  if (body.minimumBalance !== undefined) data.minimumBalance = v.balance(body.minimumBalance, 'minimumBalance');
   return data;
 }
 

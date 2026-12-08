@@ -95,6 +95,7 @@ model Account {
   name           String        @unique
   kind           AccountKind   @default(SPENDING)
   openingBalance Decimal       @default(0) @db.Decimal(12, 2)
+  minimumBalance Decimal       @default(0) @db.Decimal(12, 2)
   createdAt      DateTime      @default(now())
   outgoing       Transaction[] @relation("from")
   incoming       Transaction[] @relation("to")

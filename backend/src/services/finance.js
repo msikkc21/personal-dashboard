@@ -35,6 +35,7 @@ function balances(accounts, goals, transfers, flows, received, deposits) {
     name: a.name,
     kind: a.kind,
     openingBalance: Number(a.openingBalance),
+    minimumBalance: Number(a.minimumBalance),
     balance:
       cents(a.openingBalance) +
       sum(flows, (f) => f.accountId === a.id && f.type === 'INCOME') -
@@ -50,6 +51,10 @@ function balances(accounts, goals, transfers, flows, received, deposits) {
     saved: sum(deposits, (d) => d.goalId === g.id),
   }));
 
+  // Saldo mengendap tidak bisa dipakai (maksimal sebesar saldo yang ada).
+  const heldOf = (a) => Math.max(Math.min(cents(a.minimumBalance), a.balance), 0);
+  const held = list.filter((a) => a.kind === 'SPENDING').reduce((total, a) => total + heldOf(a), 0);
+
   // Uang target yang masih ada di akun pengumpul (belum dipindah ke tabungan).
   const savingsIds = new Set(list.filter((a) => a.kind === 'SAVINGS').map((a) => a.id));
   let reserved = 0;
@@ -61,12 +66,13 @@ function balances(accounts, goals, transfers, flows, received, deposits) {
     const movedOut = transfers
       .filter((t) => t.accountId === account.id && savingsIds.has(t.toAccountId) && !t.goalId && +t.createdAt >= since)
       .reduce((total, t) => total + cents(t.amount), 0);
-    reserved += Math.max(Math.min(saved - movedOut, account.balance), 0);
+    reserved += Math.max(Math.min(saved - movedOut, account.balance - heldOf(account)), 0);
   }
 
   const total = (kind) => list.filter((a) => a.kind === kind).reduce((sumKind, a) => sumKind + a.balance, 0);
   return {
-    spendable: (total('SPENDING') - reserved) / 100,
+    spendable: (total('SPENDING') - held - reserved) / 100,
+    held: held / 100,
     savings: total('SAVINGS') / 100,
     reserved: reserved / 100,
     accounts: list.map((a) => ({ ...a, balance: a.balance / 100 })),

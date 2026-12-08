@@ -6,36 +6,45 @@ import { useAction, useResource } from '../lib/live.js';
 import DeleteButton from './DeleteButton.jsx';
 import Panel from './Panel.jsx';
 
-// Form saldo awal baru muncul saat diminta, supaya daftar tetap ringkas.
-function AccountRow({ account, send, busy }) {
-  const [editing, setEditing] = useState(false);
+function AmountForm({ account, field, label, send, busy }) {
   const [value, setValue] = useState('');
   const submit = async (event) => {
     event.preventDefault();
-    if (await send(`/accounts/${account.id}`, 'PATCH', { openingBalance: Number(value) })) {
-      setValue('');
-      setEditing(false);
-    }
+    if (await send(`/accounts/${account.id}`, 'PATCH', { [field]: Number(value) })) setValue('');
   };
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <input className="input flex-1" type="number" min="0" step="any" required aria-label={`${label} ${account.name}`} placeholder={`${label}: ${rupiah(account[field])}`} value={value} onChange={(e) => setValue(e.target.value)} />
+      <button className="btn" disabled={busy}>Simpan</button>
+    </form>
+  );
+}
+
+// Form pengaturan baru muncul saat diminta, supaya daftar tetap ringkas.
+function AccountRow({ account, send, busy }) {
+  const [editing, setEditing] = useState(false);
 
   return (
     <li className="space-y-2 border-b border-[#222] py-3 last:border-0">
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{account.name}</p>
-          <p className="text-xs text-neutral-500">{ACCOUNT_KINDS[account.kind]}</p>
+          <p className="text-xs text-neutral-500">
+            {ACCOUNT_KINDS[account.kind]}
+            {account.minimumBalance > 0 && ` · mengendap ${rupiah(account.minimumBalance)}`}
+          </p>
         </div>
         <span className="font-semibold tabular-nums">{rupiah(account.balance)}</span>
-        <button type="button" className="btn px-2 py-1 text-neutral-400" aria-label={`Ubah saldo awal ${account.name}`} aria-expanded={editing} onClick={() => setEditing(!editing)}>
+        <button type="button" className="btn px-2 py-1 text-neutral-400" aria-label={`Atur ${account.name}`} aria-expanded={editing} onClick={() => setEditing(!editing)}>
           <Pencil size={14} aria-hidden />
         </button>
         <DeleteButton label={account.name} onConfirm={() => send(`/accounts/${account.id}`, 'DELETE')} />
       </div>
       {editing && (
-        <form onSubmit={submit} className="flex gap-2">
-          <input className="input flex-1" type="number" min="0" step="any" required autoFocus aria-label={`Saldo awal ${account.name}`} placeholder={`Saldo awal: ${rupiah(account.openingBalance)}`} value={value} onChange={(e) => setValue(e.target.value)} />
-          <button className="btn" disabled={busy}>Simpan</button>
-        </form>
+        <>
+          <AmountForm account={account} field="openingBalance" label="Saldo awal" send={send} busy={busy} />
+          <AmountForm account={account} field="minimumBalance" label="Saldo mengendap" send={send} busy={busy} />
+        </>
       )}
     </li>
   );

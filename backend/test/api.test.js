@@ -16,7 +16,7 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     await prisma[model].deleteMany();
   }
   await prisma.account.deleteMany({ where: { name: { notIn: ['BRI', 'BCA Syariah', 'DANA'] } } });
-  await prisma.account.updateMany({ data: { openingBalance: 0 } });
+  await prisma.account.updateMany({ data: { openingBalance: 0, minimumBalance: 0 } });
 
   let calls = 0;
   const ask = async (system) => {
@@ -89,6 +89,11 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     await call('POST', '/transactions', { type: 'TRANSFER', amount: 50000, accountId: bri.id, toAccountId: pocket.id, goalId: direct.id });
     s = await summary();
     assert.deepEqual([s.spendable, s.savings, s.reserved, s.goals[1].saved], [374999.5, 2200000, 0, 50000]);
+
+    // Saldo mengendap mengurangi yang bisa dipakai, bukan saldo akunnya.
+    await call('PATCH', `/accounts/${bri.id}`, { minimumBalance: 25000 });
+    s = await summary();
+    assert.deepEqual([s.spendable, s.held, s.accounts[0].balance], [349999.5, 25000, 374999.5]);
 
     const bad = { type: 'TRANSFER', amount: 1, accountId: bri.id };
     assert.equal((await call('POST', '/transactions', { ...bad, toAccountId: bri.id })).status, 400);

@@ -187,6 +187,12 @@ function Finance() {
                 <dd className={a.kind === 'SAVINGS' ? 'text-cyan-300' : ''}>{rupiah(a.balance)}</dd>
               </div>
             ))}
+            {summary?.held > 0 && (
+              <div className="flex justify-between gap-2">
+                <dt className="text-neutral-400">Mengendap</dt>
+                <dd className="text-neutral-400">{rupiah(summary.held)}</dd>
+              </div>
+            )}
             {summary?.reserved > 0 && (
               <div className="flex justify-between gap-2">
                 <dt className="text-neutral-400">Disisihkan</dt>
