@@ -42,6 +42,8 @@ web/src/lib/           api, live sync, format
 
 **Catat AI.** Mengenali pemasukan, pengeluaran, dan pindah dana (beserta biaya admin dan setoran target). Akun yang tidak dikenal ditolak, tidak ditebak.
 
+**Saran habit.** `POST /api/ai/suggest-habits` memberi 3-6 saran sesuai permintaan (atau dari todo); tidak disimpan sampai user menambahkannya.
+
 **Target.** Contoh "Sepeda" (mengganti tabungan yang terpakai): punya nominal dan akun pengumpul (akun apa saja, mis. DANA atau DANA Goals berjenis `SAVINGS`). Progres = jumlah TRANSFER yang ditandai target itu. "Uang disisihkan" = progres dikurangi pindahan dari akun pengumpul ke akun tabungan (dibatasi 0..saldo akun). "Bisa dipakai" = saldo semua akun SPENDING dikurangi saldo mengendap dan uang disisihkan. Saldo mengendap diatur per akun (BRI: Rp25.000).
 
 **Pomodoro.** Satu baris state. Preset 25/5/15 menit. Saat RUNNING, sisa = `remainingSec - (now - startedAt)`. Habis: status IDLE, sisa 0, tidak auto-lanjut. START saat sisa 0 mengulang penuh.

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { useAction, useResource } from '../lib/live.js';
 import DeleteButton from './DeleteButton.jsx';
+import HabitSuggest from './HabitSuggest.jsx';
 import Panel from './Panel.jsx';
 
 export default function HabitPanel() {
@@ -43,6 +44,7 @@ export default function HabitPanel() {
           </li>
         ))}
       </ul>
+      <HabitSuggest onAdd={(habitTitle) => send('/habits', 'POST', { title: habitTitle })} />
     </Panel>
   );
 }

@@ -151,6 +151,23 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     assert.ok(body[0].goalId);
   });
 
+  await t.test('ai: saran habit tidak disimpan dan tidak mengulang', async () => {
+    const before = await prisma.habit.count();
+    const app = createApp({
+      token: 'token-untuk-test-123',
+      ask: async () => ({ habits: [{ title: 'BACA', reason: 'sudah ada' }, { title: 'Jalan 10 menit', reason: 'ringan' }] }),
+      webDist: '/tidak-ada',
+    }).listen(0);
+    const res = await fetch(`http://127.0.0.1:${app.address().port}/api/ai/suggest-habits`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer token-untuk-test-123', 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    app.close();
+    assert.deepEqual((await res.json()).map((h) => h.title), ['Jalan 10 menit']);
+    assert.equal(await prisma.habit.count(), before);
+  });
+
   await t.test('system health', async () => {
     const { body } = await call('GET', '/system/health');
     assert.equal(body.database, 'up');

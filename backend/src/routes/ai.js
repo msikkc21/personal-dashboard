@@ -22,6 +22,11 @@ module.exports = function aiRoutes(ask) {
     res.json(result);
   }));
 
+  router.post('/suggest-habits', asyncHandler(async (req, res) => {
+    const { request } = req.body;
+    res.json(await ai.suggestHabits(request ? v.text(request, 'request', 300) : null, ask));
+  }));
+
   router.post('/parse-expense', asyncHandler(async (req, res) => {
     const rows = await ai.parseExpense(v.text(req.body.text, 'text', 500), ask);
     broadcast('finance:updated');
