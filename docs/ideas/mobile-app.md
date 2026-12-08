@@ -1,46 +1,82 @@
-# Ide: Mobile App (fase berikutnya)
+# Konsep: Aplikasi Android Command Center
 
-Status: catatan ide, belum dispec dan belum dibangun.
+Status: konsep, belum dispec dan belum dibangun.
 
-## Masalah
-Bagaimana mencatat transaksi dari BRI, BCA Syariah, dan DANA tanpa mengetik, tanpa menyerahkan data bank ke pihak lain?
+## Tujuan
+Mencatat transaksi BRI, BCA Syariah, DANA, dan lainnya tanpa repot, walau sedang di luar rumah.
 
-## Arah
-App Android yang membaca notifikasi bank, mengumpulkannya di HP, lalu minta konfirmasi tiap malam.
+## Keputusan
+- Versi 1 fokus keuangan. Tugas, habit, dan pomodoro tetap lewat web.
+- Flutter, Android saja, dipasang sendiri (sideload).
+- Terhubung ke V110 lewat Tailscale, dengan token yang sama seperti web.
+- **Simpan di HP dulu, baru kirim.** Terkirim begitu V110 terjangkau.
 
-1. Siang: tangkap notifikasi, ambil nominal/jenis/akun/waktu di HP, simpan lokal.
-2. Jam 21.00 (bisa diatur): pengingat "N transaksi menunggu dicek".
-3. Cek daftar: ubah kategori/akun, tandai setoran target, hapus yang salah.
-4. "Simpan": kirim ke backend. Kalau V110 tidak terjangkau, antre di HP.
+## Alur
+```
+Notifikasi bank ─┐
+Ketik kalimat ───┼─> Antrean di HP ─> Cek (jam 21.00) ─> Kirim ke V110 ─> /display
+Foto struk ──────┘     (draf)          kamu setujui        (begitu terjangkau)
+```
 
-Daftar bisa dibuka kapan saja; yang terlewat menumpuk ke hari berikutnya.
+## Layar
+```
+ Beranda                  Cek transaksi              Catat cepat
+┌──────────────────┐     ┌──────────────────┐      ┌──────────────────┐
+│ Bisa dipakai     │     │ Hari ini (3)     │      │ [ kopi 18rb... ] │
+│ Rp 207.290       │     │ ☑ -18rb  BRI     │      │                  │
+│ diambil 14.20    │     │   Minuman        │      │ [Foto struk]     │
+│                  │     │ ☑ 400rb BCA→Sea  │      │                  │
+│ Sepeda ▓▓░░ 12%  │     │   Setoran Sepeda │      │ atau manual:     │
+│                  │     │ ☐ -2.5rb admin   │      │ Keluar/Masuk/    │
+│ 3 perlu dicek  > │     │                  │      │ Pindah           │
+│ 1 menunggu kirim │     │ [Simpan 2]       │      │ [Simpan]         │
+└──────────────────┘     └──────────────────┘      └──────────────────┘
+```
+Pengaturan: alamat V110, token, jam pengingat, app mana yang dibaca notifikasinya.
 
-Fitur lain yang diinginkan: catat lewat teks (endpoint `POST /api/ai/parse-expense` sudah ada) dan foto struk (usul awal: OCR di HP, lalu teksnya dikirim ke endpoint yang sama).
+## Status satu transaksi
+`draf` (belum dicek) → `siap kirim` → `terkirim`. Yang gagal tetap `siap kirim` dan dicoba lagi. Yang dibuang tidak pernah dikirim.
+
+Selama belum terkirim, saldo di app adalah saldo terakhir dari server, diberi jam pengambilan dan jumlah yang masih antre.
+
+## Saat tidak terhubung
+| Cara catat | Tanpa koneksi |
+|---|---|
+| Notifikasi bank | Jalan penuh (dibaca di HP) |
+| Manual | Jalan penuh |
+| Kalimat / foto struk | Teks disimpan; diterjemahkan AI setelah terhubung, lalu dicek |
+
+Foto struk dibaca di HP (OCR); yang dikirim hanya teksnya.
 
 ## Aturan keamanan
-- Hanya notifikasi dari app BRI, BCA Syariah, dan DANA yang diproses.
-- Pesan berisi OTP/kode verifikasi dibuang.
-- Teks notifikasi mentah tidak dikirim ke backend atau Groq.
-- Groq hanya cadangan untuk format yang tidak dikenali, atas tombol yang ditekan user.
-- Tidak ada yang masuk saldo tanpa konfirmasi.
-- Di luar rumah, hubungi backend lewat Tailscale.
+- Hanya notifikasi dari app yang dipilih (BRI, BCA Syariah, DANA, SeaBank) yang diproses.
+- Pesan berisi OTP atau kode verifikasi dibuang.
+- Teks notifikasi mentah tidak dikirim ke server atau Groq.
+- Token disimpan di penyimpanan aman Android.
+- Tidak ada yang masuk saldo tanpa persetujuanmu.
+- App tidak login ke bank dan tidak bisa menggerakkan uang.
 
-## Asumsi yang harus divalidasi
-- [ ] BRI, BCA Syariah, dan DANA mengirim notifikasi untuk transaksi yang dibutuhkan, termasuk uang masuk. Cara cek: nyalakan notifikasi, kumpulkan screenshot (tutupi nama, rekening, saldo).
-- [ ] Format notifikasi cukup tetap untuk diparse dengan aturan.
-- [ ] Android di HP tidak mematikan app di background.
-- [ ] Akses notifikasi bisa diizinkan untuk app yang di-sideload.
+## Perubahan di server
+- Kirim banyak transaksi sekaligus.
+- Waktu transaksi asli (sekarang selalu waktu simpan).
+- ID unik dari HP, supaya kirim ulang tidak dobel.
+- Mode "terjemahkan saja" untuk Catat AI (sekarang langsung menyimpan).
+- Tailscale dipasang di V110.
 
-## Perlu di backend nanti
-- Kirim banyak transaksi sekaligus, dengan waktu transaksi asli (sekarang `createdAt` selalu waktu simpan).
-- Kunci unik per transaksi supaya kiriman ulang tidak dobel.
-- Pasangkan dua notifikasi (mis. BRI keluar + DANA masuk) menjadi satu pindah dana.
+## Urutan pengerjaan
+0. **Buktikan notifikasinya ada.** Nyalakan notifikasi di tiap app, kumpulkan contoh.
+1. App dasar: sambung ke V110, saldo, catat manual, antrean offline.
+2. Catat kalimat dan foto struk.
+3. Baca notifikasi dan pengingat jam 21.00.
 
-## Tidak dikerjakan
-- Baca Gmail: Gmail yang menerima email BRI adalah Gmail pribadi, dan BCA Syariah tidak kirim email.
-- iPhone: tidak mengizinkan membaca notifikasi app lain.
-- Menggerakkan uang atau login ke bank.
+Langkah 1 dan 2 berguna walau notifikasi bank ternyata tidak bisa diandalkan.
 
-## Belum diputuskan
-- Framework (Flutter sudah terpasang di laptop).
-- Imbal hasil DANA Goals Booster: dicatat manual sebagai pemasukan.
+## Risiko yang belum terjawab
+- [ ] Apakah tiap bank mengirim notifikasi, termasuk uang masuk dan biaya admin?
+- [ ] Apakah formatnya cukup tetap untuk dibaca dengan aturan?
+- [ ] Apakah Android di HP mematikan app di background?
+- [ ] Apakah akses notifikasi bisa diizinkan untuk app sideload di HP itu?
+- [ ] Pindah dana memunculkan dua notifikasi: apakah bisa dipasangkan dengan andal?
+
+## Tidak dikerjakan di versi 1
+iPhone, Play Store, tugas/habit/pomodoro, baca Gmail, widget.
