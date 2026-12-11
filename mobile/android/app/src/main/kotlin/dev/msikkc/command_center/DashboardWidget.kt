@@ -75,11 +75,11 @@ open class DashboardWidget : HomeWidgetProvider() {
             val wide = width >= height * 1.3
             // Patokan dari HP aslinya: 3x2 = 263x164 dp, 2x2 = 168x164 dp.
             val scale = minOf(width / (if (wide) 260f else 165f), height / 164f).coerceIn(0.8f, 2.2f)
-            val moneySize = (if (wide) 30 else 32) * scale
-            val nowSize = 22 * scale
-            val untilSize = (if (wide) 15 else 16) * scale
-            val nextSize = (if (wide) 15 else 14) * scale
-            val buttonSize = (if (wide) 16 else 18) * scale
+            val moneySize = (if (wide) 25 else 27) * scale
+            val nowSize = 19 * scale
+            val untilSize = 14 * scale
+            val nextSize = 13 * scale
+            val buttonSize = (if (wide) 15 else 16) * scale
             val show = data.getBoolean(SHOW_MONEY, false) // saldo tersembunyi sampai diminta
             val money = data.getString("money", null)
             // Widget sempit membuang "Rp" supaya angkanya tetap besar.
@@ -104,12 +104,12 @@ open class DashboardWidget : HomeWidgetProvider() {
             size(R.id.widget_record, buttonSize)
             size(R.id.widget_receipt, buttonSize)
             views.setTextViewText(R.id.widget_record, if (wide) "+ Catat" else "+")
-            val pad = (8 * scale * context.resources.displayMetrics.density).toInt()
+            val pad = (7 * scale * context.resources.displayMetrics.density).toInt()
             views.setViewPadding(R.id.widget_record, 0, pad, 0, pad)
             views.setViewPadding(R.id.widget_receipt, 0, pad, 0, pad)
 
             // Sisa tinggi diisi blok berikutnya sebanyak yang muat.
-            val used = 24 + (moneySize + nowSize + untilSize + buttonSize) * 1.25f + 16 * scale
+            val used = 24 + (moneySize + nowSize + untilSize + buttonSize) * 1.25f + 14 * scale + 4
             val lines = ((height - used + 2) / (nextSize * 1.25f)).toInt().coerceIn(0, 8)
             val upcoming = next.take(lines)
             views.setTextViewText(R.id.widget_next, upcoming.joinToString("\n") { "${clock(it.start)}  ${it.title}" })
