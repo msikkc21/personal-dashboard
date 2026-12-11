@@ -3,7 +3,7 @@ import BudgetBar from '../components/BudgetBar.jsx';
 import CategoryFilter, { useCategoryFilter } from '../components/CategoryFilter.jsx';
 import GoalBar from '../components/GoalBar.jsx';
 import TransactionAmount from '../components/TransactionAmount.jsx';
-import { CATEGORIES, KIND_COLOR, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, clock, hhmm, localDay, rupiah, shortDate, source } from '../lib/format.js';
+import { CATEGORIES, KIND_COLOR, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, blockElapsed, blockLength, clock, hhmm, minutesUntil, localDay, rupiah, shortDate, source } from '../lib/format.js';
 import { api } from '../lib/api.js';
 import { useAction, useConnected, useNow, usePomodoro, useResource } from '../lib/live.js';
 import { quoteOfDay } from '../lib/quotes.js';
@@ -84,8 +84,12 @@ function Schedule() {
   const { data } = useResource(`/schedule?date=${localDay(now)}`, 'schedule:updated');
   const minute = now.getHours() * 60 + now.getMinutes();
   const blocks = data?.blocks || [];
-  const current = blocks.find((b) => b.startMin <= minute && minute < b.endMin);
-  const upcoming = blocks.filter((b) => b.startMin > minute).slice(0, 3);
+  const current = blocks.find((b) => blockElapsed(b, minute) < blockLength(b));
+  // Lewat tengah malam, "berikutnya" berlanjut ke blok pagi.
+  const upcoming = blocks
+    .filter((b) => b !== current)
+    .sort((a, b) => minutesUntil(a, minute) - minutesUntil(b, minute))
+    .slice(0, 3);
 
   return (
     <section className="card shrink-0 p-4">
@@ -102,10 +106,10 @@ function Schedule() {
                 <span className="truncate">{current.title}</span>
               </p>
               <p className="text-xs text-neutral-400 tabular-nums">
-                {hhmm(current.startMin)}–{hhmm(current.endMin)} · sisa {current.endMin - minute} mnt
+                {hhmm(current.startMin)}–{hhmm(current.endMin)} · sisa {blockLength(current) - blockElapsed(current, minute)} mnt
               </p>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#262626]">
-                <div className={`h-full ${KIND_COLOR[current.kind]}`} style={{ width: `${((minute - current.startMin) / (current.endMin - current.startMin)) * 100}%` }} />
+                <div className={`h-full ${KIND_COLOR[current.kind]}`} style={{ width: `${(blockElapsed(current, minute) / blockLength(current)) * 100}%` }} />
               </div>
             </div>
           ) : (

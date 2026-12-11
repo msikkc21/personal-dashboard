@@ -5,6 +5,8 @@ const { HttpError } = require('../lib/http');
 const KINDS = ['WORK', 'REST', 'OTHER'];
 const MAX_BLOCKS = 30;
 const DAY_MIN = 1440;
+// Blok boleh lewat tengah malam (tidur), tapi tidak sepanjang ini: biasanya itu jam yang tertukar.
+const MAX_OVERNIGHT = 14 * 60;
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -26,7 +28,9 @@ function minutes(value, field) {
 function block(input) {
   const startMin = minutes(input.startMin, 'startMin');
   const endMin = minutes(input.endMin, 'endMin');
-  if (endMin <= startMin) v.fail('Jam selesai harus setelah jam mulai');
+  // endMin lebih kecil dari startMin berarti selesai keesokan harinya.
+  if (endMin === startMin || startMin === DAY_MIN) v.fail('Jam mulai dan selesai tidak boleh sama');
+  if (endMin < startMin && DAY_MIN - startMin + endMin > MAX_OVERNIGHT) v.fail('Jam selesai harus setelah jam mulai');
   return {
     title: v.text(input.title, 'title', 100),
     startMin,
@@ -35,15 +39,14 @@ function block(input) {
   };
 }
 
-const overlaps = (a, b) => a.startMin < b.endMin && b.startMin < a.endMin;
+const segments = (b) => (b.endMin > b.startMin ? [[b.startMin, b.endMin]] : [[b.startMin, DAY_MIN], [0, b.endMin]]);
+const overlaps = (a, b) => segments(a).some(([s1, e1]) => segments(b).some(([s2, e2]) => s1 < e2 && s2 < e1));
 
 function checkNoOverlap(blocks) {
-  const sorted = [...blocks].sort((a, b) => a.startMin - b.startMin);
-  for (let i = 1; i < sorted.length; i += 1) {
-    if (overlaps(sorted[i - 1], sorted[i])) {
-      throw new HttpError(409, `"${sorted[i].title}" bertumpuk dengan "${sorted[i - 1].title}"`);
-    }
-  }
+  blocks.forEach((current, i) => {
+    const clash = blocks.slice(0, i).find((other) => overlaps(other, current));
+    if (clash) throw new HttpError(409, `"${current.title}" bertumpuk dengan "${clash.title}"`);
+  });
 }
 
 const order = { orderBy: [{ startMin: 'asc' }, { id: 'asc' }] };

@@ -24,3 +24,9 @@ export const localDay = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const KINDS = { WORK: 'Kerja', REST: 'Santai', OTHER: 'Lainnya' };
 export const KIND_COLOR = { WORK: 'bg-cyan-400', REST: 'bg-emerald-400', OTHER: 'bg-neutral-500' };
+
+// Blok dengan jam selesai lebih kecil dari jam mulai berlanjut ke hari berikutnya.
+const since = (from, to) => (to - from + 1440) % 1440;
+export const blockLength = (b) => since(b.startMin, b.endMin);
+export const blockElapsed = (b, minute) => since(b.startMin, minute);
+export const minutesUntil = (b, minute) => since(minute, b.startMin);

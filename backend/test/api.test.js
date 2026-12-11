@@ -169,6 +169,13 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     assert.equal((await call('PATCH', `/schedule/${skripsi.id}`, { endMin: min(12) })).body.endMin, min(12));
     assert.equal((await call('PATCH', `/schedule/${skripsi.id}`, { endMin: min(16) })).status, 409);
 
+    // Tidur lewat tengah malam: satu blok, dan tetap dihitung bertumpuk di dini hari.
+    const tidur = await call('POST', '/schedule', { title: 'Tidur', startMin: min(23), endMin: min(4), kind: 'REST' });
+    assert.equal(tidur.status, 201);
+    assert.equal((await call('POST', '/schedule', { title: 'Dini hari', startMin: min(3), endMin: min(5) })).status, 409);
+    assert.equal((await call('POST', '/schedule', { title: 'Larut', startMin: min(22), endMin: min(23.5) })).status, 409);
+    await call('DELETE', `/schedule/${tidur.body.id}`);
+
     const day = require('../src/services/schedule').localDay(new Date(Date.now() + 2 * 24 * 3600 * 1000));
     assert.equal((await call('GET', `/schedule?date=${day}`)).body.source, 'ROUTINE');
     const saved = await call('PUT', `/schedule/day/${day}`, { blocks: [{ title: 'Sidang', startMin: min(14), endMin: min(16) }] });

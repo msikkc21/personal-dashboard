@@ -18,7 +18,7 @@ Satu jadwal rutin harian berisi blok waktu (jam mulai sampai selesai), mis. "09.
 5. **Display:** panel "Jadwal": blok yang sedang berjalan (dengan sisa waktu) dan beberapa blok berikutnya. Memakai jadwal khusus hari ini kalau ada, kalau tidak, rutin. Berubah sendiri tanpa refresh.
 
 ## Aturan
-- Jam 00.00–23.59, selesai harus setelah mulai. Blok tidak melewati tengah malam (tidur malam dipecah dua blok).
+- Blok boleh lewat tengah malam (mis. tidur 23.00–04.00): jam selesai lebih kecil dari jam mulai berarti keesokan harinya, paling panjang 14 jam.
 - Blok tidak boleh bertumpuk: ditolak 409 saat disimpan.
 - Blok dari AI yang bertumpuk dengan blok yang sudah ada atau dengan sesama draf dibuang, dengan keterangan.
 - Penyusunan rutin: blok rutin yang sudah ada tidak diubah atau dihapus oleh AI. Penyusunan per tanggal: AI boleh menggeser blok rutin, tapi acara yang disebut pengguna tidak boleh bergeser dari jam yang diminta.

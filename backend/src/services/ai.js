@@ -233,7 +233,7 @@ async function suggestSchedule({ request = null, date = null, events = [], curre
 
   const json = await ask(
     'Kamu penyusun jadwal harian pribadi. Jawab HANYA JSON: {"blocks":[{"title":string,"start":"HH:MM","end":"HH:MM","kind":"WORK"|"REST"|"OTHER","reason":string,"fixed":boolean}],"changes":[string]}. ' +
-      'kind: WORK = kerja/belajar/mengerjakan tugas, REST = santai/istirahat/makan/tidur, OTHER = lainnya. Bahasa Indonesia, jam 24 jam, blok tidak boleh bertumpuk dan tidak melewati tengah malam. ' +
+      'kind: WORK = kerja/belajar/mengerjakan tugas, REST = santai/istirahat/makan/tidur, OTHER = lainnya. Bahasa Indonesia, jam 24 jam, blok tidak boleh bertumpuk. Tidur malam ditulis satu blok walau melewati tengah malam (mis. start 23:00, end 04:00). ' +
       'Sesuaikan dengan keadaan pengguna (tentangAku) dan tugas yang belum selesai; sisipkan waktu santai, makan, dan istirahat yang wajar. Jam bangun dan tidur ikuti tentangAku, kalau tidak disebut anggap 06:00 sampai 23:00. ' +
       (date
         ? `Ini jadwal LENGKAP untuk tanggal ${date}. Acara yang disebut pengguna di permintaan atau di daftar acara adalah blok tetap (fixed=true) dengan jam persis seperti yang disebut; atur blok lain di sekitarnya, geser, pendekkan, atau buang bila bentrok, dan jelaskan perubahan di changes. Kalau jam suatu acara tidak jelas, jangan buat bloknya dan sebut itu di changes. Jangan mengarang acara yang tidak disebut. `
