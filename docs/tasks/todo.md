@@ -31,4 +31,4 @@ Spec: `docs/SPEC-schedule.md`.
 - [x] J1. Server: ScheduleBlock + Setting, rutin, jadwal khusus tanggal, migrasi, test
 - [x] J2. AI: susun rutin dan atur tanggal (acara tetap, blok lain menyesuaikan), diuji dengan Groq asli
 - [x] J3. /control/jadwal dan panel di /display (dicek di 1366x768)
-- [ ] J4. Pasang di V110
+- [x] J4. Pasang di V110
