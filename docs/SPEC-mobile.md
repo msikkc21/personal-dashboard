@@ -109,11 +109,9 @@ Rincian per barang dan menyimpan foto struk.
 
 # Widget layar utama
 
-Satu widget (kira-kira 4x3) berisi:
-- **Bisa dipakai** dan kapan datanya diambil.
-- **Jadwal:** blok yang sedang berjalan (sampai jam berapa) dan 3 blok berikutnya.
+Dua pilihan ukuran, **3x2** dan **2x2**:
+- **Bisa dipakai**, tersembunyi sampai tombol mata diketuk (pilihan diingat).
+- **Jadwal:** blok yang sedang berjalan dan sampai jam berapa; ukuran 3x2 juga menampilkan 2 blok berikutnya.
 - Tombol **Catat** dan **Struk** yang langsung membuka form atau kamera. Mengetuk bagian lain membuka app.
 
 Data diambil saat app disinkronkan dan di background kira-kira tiap 15 menit; widget berganti blok sendiri di pergantian jam walau offline (alarm tidak presisi, bisa telat beberapa menit). Jadwal khusus hari itu dipakai kalau ada.
-
-Saldo di widget terlihat oleh siapa pun yang melihat layar utama HP.

@@ -7,7 +7,7 @@ import 'data/api.dart';
 import 'data/queue.dart';
 import 'format.dart';
 
-const _widget = 'DashboardWidget';
+const _widgets = ['DashboardWidget', 'DashboardWidgetSmall'];
 
 String _day(DateTime t) => '${t.year}-${two(t.month)}-${two(t.day)}';
 
@@ -34,19 +34,17 @@ Future<void> syncWidget(QueueStore store, Api api) async {
 
   try {
     final summary = await store.read('summary');
-    final fetched = DateTime.tryParse(await store.read('fetchedAt') ?? '');
     if (summary != null) {
       await HomeWidget.saveWidgetData<String>('money', rupiah(jsonDecode(summary)['spendable'] as num));
-      await HomeWidget.saveWidgetData<String>(
-        'fetched',
-        fetched == null ? 'Bisa dipakai' : 'Bisa dipakai · data ${dateTime(fetched)}',
-      );
     }
     await HomeWidget.saveWidgetData<String>('routine_blocks', jsonEncode(routine));
     await HomeWidget.saveWidgetData<String>('day_date', special == null ? null : today);
     await HomeWidget.saveWidgetData<String>('day_blocks', special == null ? null : jsonEncode(special));
-    await HomeWidget.updateWidget(androidName: _widget);
-    await HomeWidget.scheduleWidgetUpdates(boundaries([...routine, ...?special], DateTime.now()), androidName: _widget);
+    final times = boundaries([...routine, ...?special], DateTime.now());
+    for (final widget in _widgets) {
+      await HomeWidget.updateWidget(androidName: widget);
+      await HomeWidget.scheduleWidgetUpdates(times, androidName: widget);
+    }
   } catch (error) {
     debugPrint('widget gagal diperbarui: $error');
   }
