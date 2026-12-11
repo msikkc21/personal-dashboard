@@ -42,6 +42,13 @@ class Api {
     return data.cast<Map<String, dynamic>>();
   }
 
+  /// Tanpa [date]: jadwal rutin.
+  Future<Map<String, dynamic>> schedule([String? date]) async {
+    final data = await _send('GET', date == null ? '/schedule' : '/schedule?date=$date');
+    if (data is! Map<String, dynamic>) throw Unreachable();
+    return data;
+  }
+
   Future<void> postTransaction(Map<String, dynamic> body) => _send('POST', '/transactions', body);
 
   /// Terjemahkan kalimat menjadi draf transaksi. Server tidak menyimpan apa pun.

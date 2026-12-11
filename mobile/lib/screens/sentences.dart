@@ -8,6 +8,48 @@ import '../receipt.dart';
 import 'queue.dart';
 import 'record.dart';
 
+/// Pilih sumber foto struk, baca teksnya, dan masukkan ke antrean terjemahan.
+Future<void> captureReceipt(BuildContext context, AppState state) async {
+  if (state.reading) return;
+  final source = await showModalBottomSheet<ImageSource>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_camera),
+            title: const Text('Foto struk'),
+            onTap: () => Navigator.pop(context, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library),
+            title: const Text('Pilih dari galeri'),
+            onTap: () => Navigator.pop(context, ImageSource.gallery),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (source == null || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  state.setReading(true);
+  try {
+    final text = await readReceipt(source);
+    if (text == null) return;
+    if (text.isEmpty) {
+      messenger.showSnackBar(const SnackBar(content: Text('Tidak ada teks terbaca. Coba foto lebih terang.')));
+    } else {
+      await state.addSentence(text, receipt: true);
+    }
+  } catch (error) {
+    debugPrint('struk gagal dibaca: $error');
+    messenger.showSnackBar(const SnackBar(content: Text('Struk gagal dibaca.')));
+  } finally {
+    state.setReading(false);
+  }
+}
+
 /// Kotak "catat pakai kalimat" beserta draf yang menunggu dicek.
 class SentencesPanel extends StatefulWidget {
   const SentencesPanel({super.key, required this.state});
@@ -20,7 +62,6 @@ class SentencesPanel extends StatefulWidget {
 
 class _SentencesPanelState extends State<SentencesPanel> {
   final _text = TextEditingController();
-  bool _reading = false;
 
   @override
   void dispose() {
@@ -34,46 +75,6 @@ class _SentencesPanelState extends State<SentencesPanel> {
     _text.clear();
     FocusScope.of(context).unfocus();
     await widget.state.addSentence(text);
-  }
-
-  Future<void> _photo() async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera),
-              title: const Text('Foto struk'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Pilih dari galeri'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (source == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _reading = true);
-    try {
-      final text = await readReceipt(source);
-      if (text == null) return;
-      if (text.isEmpty) {
-        messenger.showSnackBar(const SnackBar(content: Text('Tidak ada teks terbaca. Coba foto lebih terang.')));
-      } else {
-        await widget.state.addSentence(text, receipt: true);
-      }
-    } catch (error) {
-      debugPrint('struk gagal dibaca: $error');
-      messenger.showSnackBar(const SnackBar(content: Text('Struk gagal dibaca.')));
-    } finally {
-      if (mounted) setState(() => _reading = false);
-    }
   }
 
   Widget _draft(Sentence sentence, QueueItem draft) {
@@ -153,7 +154,7 @@ class _SentencesPanelState extends State<SentencesPanel> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_reading) const LinearProgressIndicator(),
+      if (widget.state.reading) const LinearProgressIndicator(),
       TextField(
         controller: _text,
         maxLength: 500,
@@ -172,7 +173,7 @@ class _SentencesPanelState extends State<SentencesPanel> {
               IconButton(
                 tooltip: 'Foto struk',
                 icon: const Icon(Icons.photo_camera_outlined),
-                onPressed: _reading ? null : _photo,
+                onPressed: widget.state.reading ? null : () => captureReceipt(context, widget.state),
               ),
               IconButton(tooltip: 'Kirim', icon: const Icon(Icons.send), onPressed: _submit),
             ],

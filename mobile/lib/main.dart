@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
@@ -5,6 +8,7 @@ import 'screens/history.dart';
 import 'screens/home.dart';
 import 'screens/queue.dart';
 import 'screens/record.dart';
+import 'screens/sentences.dart';
 import 'screens/settings.dart';
 import 'sync/background.dart';
 
@@ -51,10 +55,27 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.state.refresh();
+    // Tombol di widget: baik app baru dibuka maupun sudah berjalan.
+    HomeWidget.initiallyLaunchedFromHomeWidget().then(_fromWidget);
+    _widgetClicks = HomeWidget.widgetClicked.listen(_fromWidget);
+  }
+
+  StreamSubscription<Uri?>? _widgetClicks;
+
+  void _fromWidget(Uri? uri) {
+    if (uri == null || !mounted || !widget.state.configured) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() => _tab = 0);
+    if (uri.host == 'record') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => RecordScreen(state: widget.state)));
+    } else if (uri.host == 'receipt') {
+      captureReceipt(context, widget.state);
+    }
   }
 
   @override
   void dispose() {
+    _widgetClicks?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

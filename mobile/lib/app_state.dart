@@ -7,6 +7,7 @@ import 'data/queue.dart';
 import 'data/settings.dart';
 import 'sync/sender.dart';
 import 'sync/translate.dart';
+import 'widget_sync.dart';
 
 class AppState extends ChangeNotifier {
   AppState(this.store);
@@ -22,6 +23,15 @@ class AppState extends ChangeNotifier {
   List<Sentence> sentences = [];
   String? message;
   bool busy = false;
+
+  /// Sedang membaca foto struk.
+  bool reading = false;
+
+  void setReading(bool value) {
+    reading = value;
+    notifyListeners();
+  }
+
   bool _again = false;
 
   bool get configured => url.isNotEmpty && token.isNotEmpty;
@@ -69,6 +79,7 @@ class AppState extends ChangeNotifier {
       history = await api.history();
       await store.write('history', jsonEncode(history));
       notifyListeners(); // saldo tampil dulu, AI bisa agak lama
+      await syncWidget(store, api);
       await translate(store, api);
     } on Unauthorized {
       message = 'Token salah. Periksa di Pengaturan.';
