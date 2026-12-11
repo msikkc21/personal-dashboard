@@ -6,6 +6,8 @@ String rupiah(num value) {
 
 String two(int n) => n.toString().padLeft(2, '0');
 
-String dateTime(DateTime t) => '${two(t.day)}/${two(t.month)}/${t.year} ${two(t.hour)}.${two(t.minute)}';
+String date(DateTime t) => '${two(t.day)}/${two(t.month)}/${t.year}';
+
+String dateTime(DateTime t) => '${date(t)} ${two(t.hour)}.${two(t.minute)}';
 
 const typeLabels = {'EXPENSE': 'Keluar', 'INCOME': 'Masuk', 'TRANSFER': 'Pindah'};

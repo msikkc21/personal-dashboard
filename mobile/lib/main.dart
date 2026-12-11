@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
+import 'screens/history.dart';
 import 'screens/home.dart';
 import 'screens/queue.dart';
 import 'screens/record.dart';
@@ -43,7 +44,7 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
-  late int _tab = widget.state.configured ? 0 : 2;
+  late int _tab = widget.state.configured ? 0 : 3;
 
   @override
   void initState() {
@@ -71,15 +72,20 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       final state = widget.state;
       return Scaffold(
         appBar: AppBar(
-          title: Text(const ['Command Center', 'Antrean', 'Pengaturan'][_tab]),
+          title: Text(const ['Command Center', 'Riwayat', 'Antrean', 'Pengaturan'][_tab]),
           bottom: state.busy
               ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
               : null,
         ),
         body: SafeArea(
-          child: [HomeScreen(state: state), QueueScreen(state: state), SettingsScreen(state: state)][_tab],
+          child: [
+            HomeScreen(state: state),
+            HistoryScreen(state: state),
+            QueueScreen(state: state),
+            SettingsScreen(state: state),
+          ][_tab],
         ),
-        floatingActionButton: _tab == 2
+        floatingActionButton: _tab == 3
             ? null
             : FloatingActionButton.extended(
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RecordScreen(state: state))),
@@ -91,6 +97,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           onDestinationSelected: (i) => setState(() => _tab = i),
           destinations: [
             const NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Beranda'),
+            const NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Riwayat'),
             NavigationDestination(
               icon: Badge(
                 isLabelVisible: state.queue.isNotEmpty,

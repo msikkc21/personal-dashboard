@@ -83,3 +83,6 @@ cd mobile && flutter run | flutter test | flutter analyze | flutter build apk --
 
 ## Di luar tahap ini
 Foto struk, notifikasi bank, tombol rekam suara (bisa pakai mikrofon keyboard).
+
+# Riwayat
+Tab **Riwayat** menampilkan 100 transaksi terakhir dari server, dikelompokkan per tanggal. Hanya baca. Salinannya disimpan di HP supaya tetap terlihat saat offline; yang belum terkirim ada di tab Antrean.

@@ -36,6 +36,12 @@ class Api {
 
   Future<Map<String, dynamic>> summary() async => await _send('GET', '/finance/summary') as Map<String, dynamic>;
 
+  Future<List<Map<String, dynamic>>> history() async {
+    final data = await _send('GET', '/transactions?limit=100');
+    if (data is! List) throw Unreachable();
+    return data.cast<Map<String, dynamic>>();
+  }
+
   Future<void> postTransaction(Map<String, dynamic> body) => _send('POST', '/transactions', body);
 
   /// Terjemahkan kalimat menjadi draf transaksi. Server tidak menyimpan apa pun.

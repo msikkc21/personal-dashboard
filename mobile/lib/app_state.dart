@@ -17,6 +17,7 @@ class AppState extends ChangeNotifier {
   String token = '';
   Map<String, dynamic>? summary;
   DateTime? fetchedAt;
+  List<Map<String, dynamic>> history = [];
   List<QueueItem> queue = [];
   List<Sentence> sentences = [];
   String? message;
@@ -35,6 +36,8 @@ class AppState extends ChangeNotifier {
     final cached = await store.read('summary');
     if (cached != null) summary = jsonDecode(cached) as Map<String, dynamic>;
     fetchedAt = DateTime.tryParse(await store.read('fetchedAt') ?? '');
+    final rows = await store.read('history');
+    if (rows != null) history = (jsonDecode(rows) as List).cast<Map<String, dynamic>>();
     await reloadQueue();
   }
 
@@ -63,6 +66,8 @@ class AppState extends ChangeNotifier {
       await store.write('summary', jsonEncode(fresh));
       await store.write('fetchedAt', fetchedAt!.toIso8601String());
       message = null;
+      history = await api.history();
+      await store.write('history', jsonEncode(history));
       notifyListeners(); // saldo tampil dulu, AI bisa agak lama
       await translate(store, api);
     } on Unauthorized {
