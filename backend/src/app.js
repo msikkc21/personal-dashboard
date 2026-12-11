@@ -26,6 +26,7 @@ function createApp({ token, ask, webDist = path.join(__dirname, '../../web/dist'
   api.use('/pomodoro', require('./routes/pomodoro'));
   api.use('/ai', require('./routes/ai')(ask));
   api.use(require('./routes/finance'));
+  api.use(require('./routes/schedule'));
   api.use((req, res) => res.status(404).json({ error: 'Endpoint tidak ada' }));
 
   app.use('/api', cors(), api);

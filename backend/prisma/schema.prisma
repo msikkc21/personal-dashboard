@@ -143,3 +143,26 @@ model AiInsight {
 
   @@index([type, contextHash, generatedAt])
 }
+
+enum ScheduleKind {
+  WORK
+  REST
+  OTHER
+}
+
+// date kosong = jadwal rutin; terisi (YYYY-MM-DD) = jadwal khusus tanggal itu.
+model ScheduleBlock {
+  id       Int          @id @default(autoincrement())
+  title    String
+  startMin Int
+  endMin   Int
+  kind     ScheduleKind @default(WORK)
+  date     String?      @db.Char(10)
+
+  @@index([date])
+}
+
+model Setting {
+  key   String @id @db.VarChar(50)
+  value String @db.Text
+}

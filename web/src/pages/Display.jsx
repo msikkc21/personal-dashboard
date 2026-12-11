@@ -3,7 +3,7 @@ import BudgetBar from '../components/BudgetBar.jsx';
 import CategoryFilter, { useCategoryFilter } from '../components/CategoryFilter.jsx';
 import GoalBar from '../components/GoalBar.jsx';
 import TransactionAmount from '../components/TransactionAmount.jsx';
-import { CATEGORIES, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, clock, rupiah, shortDate, source } from '../lib/format.js';
+import { CATEGORIES, KIND_COLOR, MODES, PRIORITIES, PRIORITY_COLOR, STATUSES, clock, hhmm, localDay, rupiah, shortDate, source } from '../lib/format.js';
 import { api } from '../lib/api.js';
 import { useAction, useConnected, useNow, usePomodoro, useResource } from '../lib/live.js';
 import { quoteOfDay } from '../lib/quotes.js';
@@ -75,6 +75,53 @@ function Timer() {
       <p className="mt-2 w-full truncate text-center text-base text-neutral-200">
         {session?.activeTodo?.title || 'Belum ada tugas dipilih'}
       </p>
+    </section>
+  );
+}
+
+function Schedule() {
+  const now = useNow(15000);
+  const { data } = useResource(`/schedule?date=${localDay(now)}`, 'schedule:updated');
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const blocks = data?.blocks || [];
+  const current = blocks.find((b) => b.startMin <= minute && minute < b.endMin);
+  const upcoming = blocks.filter((b) => b.startMin > minute).slice(0, 3);
+
+  return (
+    <section className="card shrink-0 p-4">
+      <h2 className="label">
+        Jadwal{data?.source === 'DAY' && <span className="ml-2 font-normal tracking-normal text-amber-300 normal-case">khusus hari ini</span>}
+      </h2>
+      {!blocks.length && <Empty data={data}>Belum ada jadwal. Atur di /control/jadwal.</Empty>}
+      {blocks.length > 0 && (
+        <div className="mt-1 space-y-2">
+          {current ? (
+            <div>
+              <p className="flex items-center gap-2 text-lg font-semibold">
+                <span className={`h-5 w-1.5 shrink-0 rounded-full ${KIND_COLOR[current.kind]}`} aria-hidden />
+                <span className="truncate">{current.title}</span>
+              </p>
+              <p className="text-xs text-neutral-400 tabular-nums">
+                {hhmm(current.startMin)}–{hhmm(current.endMin)} · sisa {current.endMin - minute} mnt
+              </p>
+              <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#262626]">
+                <div className={`h-full ${KIND_COLOR[current.kind]}`} style={{ width: `${((minute - current.startMin) / (current.endMin - current.startMin)) * 100}%` }} />
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-neutral-400">Sedang kosong{upcoming[0] && `, berikutnya ${hhmm(upcoming[0].startMin)}`}.</p>
+          )}
+          <ul>
+            {upcoming.map((b) => (
+              <li key={b.id} className="flex items-center gap-2 text-sm">
+                <span className={`size-2 shrink-0 rounded-full ${KIND_COLOR[b.kind]}`} aria-hidden />
+                <span className="w-12 shrink-0 text-neutral-400 tabular-nums">{hhmm(b.startMin)}</span>
+                <span className="truncate">{b.title}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -245,6 +292,7 @@ export default function Display() {
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-3">
         <div className="flex min-h-0 flex-col gap-3">
           <Timer />
+          <Schedule />
           <Recommendations />
         </div>
         <div className="flex min-h-0 flex-col gap-3">

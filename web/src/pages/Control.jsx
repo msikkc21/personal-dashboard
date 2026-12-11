@@ -1,5 +1,6 @@
-import { ListTodo, Monitor, PiggyBank, ReceiptText, Timer } from 'lucide-react';
+import { CalendarClock, ListTodo, Monitor, PiggyBank, ReceiptText, Timer } from 'lucide-react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import AboutPanel from '../components/AboutPanel.jsx';
 import AccountsPanel from '../components/AccountsPanel.jsx';
 import AiPanel from '../components/AiPanel.jsx';
 import BudgetPanel from '../components/BudgetPanel.jsx';
@@ -8,6 +9,8 @@ import HabitPanel from '../components/HabitPanel.jsx';
 import HistoryPanel from '../components/HistoryPanel.jsx';
 import MoneyStats from '../components/MoneyStats.jsx';
 import PomodoroPanel from '../components/PomodoroPanel.jsx';
+import ScheduleAi from '../components/ScheduleAi.jsx';
+import SchedulePanel from '../components/SchedulePanel.jsx';
 import RecordPanel from '../components/RecordPanel.jsx';
 import TodoPanel from '../components/TodoPanel.jsx';
 import { useConnected } from '../lib/live.js';
@@ -34,6 +37,20 @@ const PAGES = [
       <div className={TWO_COLUMNS}>
         <TodoPanel />
         <HabitPanel />
+      </div>
+    ),
+  },
+  {
+    path: 'jadwal',
+    label: 'Jadwal',
+    Icon: CalendarClock,
+    content: (
+      <div className={TWO_COLUMNS}>
+        <div className="min-w-0 space-y-4">
+          <SchedulePanel />
+          <AboutPanel />
+        </div>
+        <ScheduleAi />
       </div>
     ),
   },
