@@ -31,7 +31,9 @@ module.exports = function aiRoutes(ask) {
 
   router.post('/parse-expense', asyncHandler(async (req, res) => {
     const preview = req.body.preview === true;
-    const rows = await ai.parseExpense(v.text(req.body.text, 'text', 500), ask, { preview });
+    // Struk hanya bisa jadi draf, tidak langsung disimpan.
+    const receipt = preview && req.body.receipt === true;
+    const rows = await ai.parseExpense(v.text(req.body.text, 'text', receipt ? 4000 : 500), ask, { preview, receipt });
     if (preview) return res.json(rows);
     broadcast('finance:updated');
     res.status(201).json(rows.map(serialize));

@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Rect;
 
 import 'package:command_center/data/api.dart';
 import 'package:command_center/data/queue.dart';
 import 'package:command_center/format.dart';
+import 'package:command_center/receipt.dart';
 import 'package:command_center/sync/sender.dart';
 import 'package:command_center/sync/translate.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +115,23 @@ void main() {
     expect(received.length, 1);
   });
 
+  test('database versi 2 di HP mendapat kolom struk', () async {
+    final path = '${Directory.systemTemp.createTempSync().path}/v2.db';
+    final old = await databaseFactoryFfiNoIsolate.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 2,
+        onCreate: (db, _) => db.execute(
+          'CREATE TABLE sentences (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, text TEXT NOT NULL, drafts TEXT, error TEXT)',
+        ),
+      ),
+    );
+    await old.insert('sentences', {'id': 'a', 'created_at': 0, 'text': 'kopi'});
+    await old.close();
+    final upgraded = await QueueStore.open(path, factory: databaseFactoryFfiNoIsolate);
+    expect((await upgraded.sentences()).single.receipt, isFalse);
+  });
+
   test('database versi 1 di HP ditingkatkan tanpa kehilangan antrean', () async {
     final path = '${Directory.systemTemp.createTempSync().path}/lama.db';
     final old = await databaseFactoryFfiNoIsolate.openDatabase(
@@ -129,6 +148,29 @@ void main() {
     final upgraded = await QueueStore.open(path, factory: databaseFactoryFfiNoIsolate);
     expect(await upgraded.all(), hasLength(1));
     expect(await upgraded.sentences(), isEmpty);
+  });
+
+  test('struk: dikirim sebagai struk dan memakai waktu cetaknya', () async {
+    for (final s in await store.sentences()) {
+      await store.removeSentence(s.id);
+    }
+    await store.addSentence('INDOMARET', DateTime(2026, 12, 9, 20), receipt: true);
+    final reply = jsonEncode([
+      {'type': 'EXPENSE', 'amount': 45500, 'accountId': 1, 'category': 'Belanja', 'occurredAt': '2026-12-08T14:20'},
+    ]);
+    await translate(store, server((_) => http.Response(reply, 200)));
+    expect(received.single['receipt'], isTrue);
+    expect((await store.sentences()).single.drafts!.single.occurredAt, DateTime(2026, 12, 8, 14, 20));
+  });
+
+  test('baris struk disatukan kiri ke kanan, teks panjang menyisakan awal dan akhir', () {
+    Rect box(double x, double y) => Rect.fromLTWH(x, y, 40, 10);
+    expect(
+      joinRows([(text: '45.500', box: box(200, 31)), (text: 'TOKO', box: box(0, 0)), (text: 'TOTAL', box: box(0, 30))]),
+      'TOKO\nTOTAL  45.500',
+    );
+    final long = fitReceipt('A${'x' * 5000}Z', 100);
+    expect([long.length <= 100, long.startsWith('A'), long.endsWith('Z')], everyElement(isTrue));
   });
 
   test('format', () {

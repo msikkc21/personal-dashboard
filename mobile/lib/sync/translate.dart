@@ -21,7 +21,10 @@ Future<void> translate(QueueStore store, Api api) async {
   for (final s in await store.sentences()) {
     if (s.drafts != null || s.error != null) continue;
     try {
-      await store.setDrafts(s.id, [for (final d in await api.parse(s.text)) draftPayload(d)]);
+      final drafts = await api.parse(s.text, receipt: s.receipt);
+      // Waktu cetak struk tanpa zona, jadi dibaca sebagai waktu HP.
+      final printed = drafts.isEmpty ? null : DateTime.tryParse(drafts.first['occurredAt'] as String? ?? '');
+      await store.setDrafts(s.id, [for (final d in drafts) draftPayload(d)], at: printed);
     } on Rejected catch (e) {
       await store.failSentence(s.id, e.message);
     }

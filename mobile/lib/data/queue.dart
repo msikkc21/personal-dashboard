@@ -28,17 +28,27 @@ class QueueItem {
 
 /// Kalimat yang diketik. [drafts] null berarti belum diterjemahkan.
 class Sentence {
-  Sentence({required this.id, required this.createdAt, required this.text, this.drafts, this.error});
+  Sentence({
+    required this.id,
+    required this.createdAt,
+    required this.text,
+    this.receipt = false,
+    this.drafts,
+    this.error,
+  });
 
   final String id;
   final DateTime createdAt;
   final String text;
+
+  /// [text] adalah hasil baca foto struk.
+  final bool receipt;
   final List<QueueItem>? drafts;
   final String? error;
 }
 
 const _sentences =
-    'CREATE TABLE sentences (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, text TEXT NOT NULL, drafts TEXT, error TEXT)';
+    'CREATE TABLE sentences (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, text TEXT NOT NULL, drafts TEXT, error TEXT, receipt INTEGER NOT NULL DEFAULT 0)';
 
 /// Antrean transaksi dan cache kecil, disimpan di HP.
 class QueueStore {
@@ -50,8 +60,9 @@ class QueueStore {
     final db = await (factory ?? databaseFactory).openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 2,
-        onUpgrade: (db, _, _) => db.execute(_sentences),
+        version: 3,
+        onUpgrade: (db, from, _) =>
+            db.execute(from < 2 ? _sentences : 'ALTER TABLE sentences ADD COLUMN receipt INTEGER NOT NULL DEFAULT 0'),
         onCreate: (db, _) async {
           await db.execute(
             'CREATE TABLE queue (id TEXT PRIMARY KEY, occurred_at INTEGER NOT NULL, payload TEXT NOT NULL, attempted INTEGER NOT NULL DEFAULT 0, error TEXT)',
@@ -120,25 +131,35 @@ class QueueStore {
         createdAt: at,
         text: r['text'] as String,
         error: r['error'] as String?,
+        receipt: r['receipt'] == 1,
         drafts: drafts == null
             ? null
             : [
                 for (final d in jsonDecode(drafts) as List)
-                  QueueItem(id: d['id'] as String, occurredAt: at, payload: d['payload'] as Map<String, dynamic>),
+                  QueueItem(
+                    id: d['id'] as String,
+                    // Struk bisa membawa waktunya sendiri.
+                    occurredAt: d['at'] == null ? at : DateTime.fromMillisecondsSinceEpoch(d['at'] as int),
+                    payload: d['payload'] as Map<String, dynamic>,
+                  ),
               ],
       );
     }).toList();
   }
 
-  Future<void> addSentence(String text, DateTime at) =>
-      _db.insert('sentences', {'id': newClientId(), 'created_at': at.millisecondsSinceEpoch, 'text': text});
+  Future<void> addSentence(String text, DateTime at, {bool receipt = false}) => _db.insert('sentences', {
+    'id': newClientId(),
+    'created_at': at.millisecondsSinceEpoch,
+    'text': text,
+    'receipt': receipt ? 1 : 0,
+  });
 
   /// Id draf dibuat di sini dan dipakai sebagai clientId, jadi satu draf hanya bisa tersimpan sekali.
-  Future<void> setDrafts(String id, List<Map<String, dynamic>> payloads) => _db.update(
+  Future<void> setDrafts(String id, List<Map<String, dynamic>> payloads, {DateTime? at}) => _db.update(
     'sentences',
     {
       'drafts': jsonEncode([
-        for (final p in payloads) {'id': newClientId(), 'payload': p},
+        for (final p in payloads) {'id': newClientId(), 'payload': p, if (at != null) 'at': at.millisecondsSinceEpoch},
       ]),
     },
     where: 'id = ?',

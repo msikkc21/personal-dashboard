@@ -45,8 +45,12 @@ class Api {
   Future<void> postTransaction(Map<String, dynamic> body) => _send('POST', '/transactions', body);
 
   /// Terjemahkan kalimat menjadi draf transaksi. Server tidak menyimpan apa pun.
-  Future<List<Map<String, dynamic>>> parse(String text) async {
-    final data = await _send('POST', '/ai/parse-expense', {'text': text, 'preview': true}, const Duration(seconds: 45));
+  Future<List<Map<String, dynamic>>> parse(String text, {bool receipt = false}) async {
+    final data = await _send('POST', '/ai/parse-expense', {
+      'text': text,
+      'preview': true,
+      if (receipt) 'receipt': true,
+    }, const Duration(seconds: 45));
     if (data is! List) throw Unreachable();
     return data.cast<Map<String, dynamic>>();
   }

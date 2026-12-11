@@ -99,8 +99,8 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  Future<void> addSentence(String text) async {
-    await store.addSentence(text, DateTime.now());
+  Future<void> addSentence(String text, {bool receipt = false}) async {
+    await store.addSentence(text, DateTime.now(), receipt: receipt);
     await reloadQueue();
     refresh(); // sengaja tidak ditunggu
   }

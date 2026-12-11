@@ -223,6 +223,33 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     assert.equal((await post({ current: [{ title: 'rusak', startMin: 100, endMin: 50 }] })).status, 400);
   });
 
+  await t.test('ai: struk jadi satu draf pengeluaran, tidak disimpan', async (t) => {
+    const before = await prisma.transaction.count();
+    let reply = [{ type: 'EXPENSE', amount: 45500, category: 'Belanja', note: 'Indomaret', account: 'GoPay', datetime: '2026-01-05T14:20' }];
+    const app = createApp({ token: 'token-untuk-test-123', ask: async () => ({ transactions: reply }), webDist: '/tidak-ada' }).listen(0);
+    t.after(() => app.close());
+    const post = async (body) => {
+      const res = await fetch(`http://127.0.0.1:${app.address().port}/api/ai/parse-expense`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer token-untuk-test-123', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return { status: res.status, body: await res.json() };
+    };
+    const text = 'INDOMARET '.repeat(100);
+    const { status, body } = await post({ text, preview: true, receipt: true });
+    assert.equal(status, 200);
+    assert.equal(body[0].amount, 45500);
+    assert.ok(body[0].accountId, 'akun tidak dikenal diganti akun bawaan');
+    // Tanggal di luar setahun terakhir diabaikan.
+    const age = Date.now() - new Date('2026-01-05T14:20');
+    assert.equal(body[0].occurredAt, age >= 0 && age < 366 * 86400000 ? '2026-01-05T14:20' : undefined);
+    assert.equal((await post({ text, preview: true })).status, 400); // tanpa receipt, batas 500
+    reply = [reply[0], reply[0]];
+    assert.equal((await post({ text, preview: true, receipt: true })).status, 400);
+    assert.equal(await prisma.transaction.count(), before);
+  });
+
   await t.test('ai: saran habit tidak disimpan dan tidak mengulang', async () => {
     const before = await prisma.habit.count();
     const app = createApp({

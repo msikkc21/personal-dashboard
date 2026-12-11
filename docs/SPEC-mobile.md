@@ -86,3 +86,23 @@ Foto struk, notifikasi bank, tombol rekam suara (bisa pakai mikrofon keyboard).
 
 # Riwayat
 Tab **Riwayat** menampilkan 100 transaksi terakhir dari server, dikelompokkan per tanggal. Hanya baca. Salinannya disimpan di HP supaya tetap terlihat saat offline; yang belum terkirim ada di tab Antrean.
+
+# Foto struk
+
+## Alur
+1. Tombol kamera di kotak "Catat pakai kalimat": ambil foto atau pilih dari galeri.
+2. Teks struk dibaca di HP (ML Kit). Foto tidak dikirim ke mana pun dan salinan sementaranya dihapus.
+3. Teksnya masuk antrean terjemahan seperti kalimat; AI membuat **satu** draf pengeluaran sebesar total yang dibayar.
+4. Draf dicek, lalu disimpan, diubah, atau dibuang.
+
+## Perilaku
+- Waktu transaksi memakai tanggal dan jam di struk kalau terbaca (tidak boleh di masa depan), kalau tidak, waktu foto diambil.
+- Sumber dana mengikuti cara bayar di struk kalau cocok dengan akunmu, kalau tidak, akun operasional bawaan.
+- Tanpa koneksi: teks menunggu, diterjemahkan setelah terhubung.
+- Tidak ada teks terbaca: diberi tahu, tidak ada yang disimpan.
+
+## Perubahan server
+`POST /api/ai/parse-expense` dengan `preview: true` menerima `receipt: true`: teks sampai 4000 karakter, hasilnya satu pengeluaran, akun tidak dikenal diganti akun bawaan, dan `occurredAt` ikut dikirim kalau ada di struk.
+
+## Di luar ini
+Rincian per barang dan menyimpan foto struk.
