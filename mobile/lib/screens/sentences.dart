@@ -68,7 +68,8 @@ class _SentencesPanelState extends State<SentencesPanel> {
       } else {
         await widget.state.addSentence(text, receipt: true);
       }
-    } catch (_) {
+    } catch (error) {
+      debugPrint('struk gagal dibaca: $error');
       messenger.showSnackBar(const SnackBar(content: Text('Struk gagal dibaca.')));
     } finally {
       if (mounted) setState(() => _reading = false);
