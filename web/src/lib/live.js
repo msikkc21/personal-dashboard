@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { API_BASE, api, getToken } from './api.js';
 
-const EVENTS = ['todos:updated', 'habits:updated', 'finance:updated', 'pomodoro:updated', 'ai:updated', 'schedule:updated'];
+const EVENTS = ['todos:updated', 'habits:updated', 'finance:updated', 'pomodoro:updated', 'schedule:updated'];
 const bus = new EventTarget();
 let source;
 let connected = false;

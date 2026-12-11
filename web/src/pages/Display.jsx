@@ -1,4 +1,4 @@
-import { Check, Circle, Flame, Sparkles } from 'lucide-react';
+import { Check, Circle, Flame } from 'lucide-react';
 import BudgetBar from '../components/BudgetBar.jsx';
 import CategoryFilter, { useCategoryFilter } from '../components/CategoryFilter.jsx';
 import GoalBar from '../components/GoalBar.jsx';
@@ -89,10 +89,10 @@ function Schedule() {
   const upcoming = blocks
     .filter((b) => b !== current)
     .sort((a, b) => minutesUntil(a, minute) - minutesUntil(b, minute))
-    .slice(0, 3);
+    .slice(0, 10);
 
   return (
-    <section className="card shrink-0 p-4">
+    <section className="card min-h-0 flex-1 overflow-hidden p-4">
       <h2 className="label">
         Jadwal{data?.source === 'DAY' && <span className="ml-2 font-normal tracking-normal text-amber-300 normal-case">khusus hari ini</span>}
       </h2>
@@ -126,34 +126,6 @@ function Schedule() {
           </ul>
         </div>
       )}
-    </section>
-  );
-}
-
-function Recommendations() {
-  const { data } = useResource('/ai/latest', 'ai:updated');
-  return (
-    <section className="card min-h-0 flex-1 overflow-hidden p-4">
-      <h2 className="label flex items-center gap-2">
-        <Sparkles size={14} className="text-amber-400" aria-hidden /> Saran AI
-        {data && (
-          <span className="ml-auto font-normal tracking-normal normal-case">
-            {new Date(data.generatedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-          </span>
-        )}
-      </h2>
-      {!data && <p className="mt-3 text-sm text-neutral-500">Minta saran dari halaman /control.</p>}
-      <ol className="mt-2 space-y-2">
-        {data?.recommendations.map((r, i) => (
-          <li key={i}>
-            <p className="line-clamp-2 text-sm font-semibold">
-              {i + 1}. {r.title}
-              {r.durationMin && <span className="font-normal text-amber-300"> · {r.durationMin} mnt</span>}
-            </p>
-            <p className="line-clamp-2 text-xs text-neutral-400">{r.reason}</p>
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }
@@ -297,7 +269,6 @@ export default function Display() {
         <div className="flex min-h-0 flex-col gap-3">
           <Timer />
           <Schedule />
-          <Recommendations />
         </div>
         <div className="flex min-h-0 flex-col gap-3">
           <Todos />

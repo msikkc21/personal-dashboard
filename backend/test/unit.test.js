@@ -51,7 +51,6 @@ test('pomodoro: habis berhenti di 0, START mengulang penuh', () => {
 });
 
 test('output AI yang salah bentuk ditolak', () => {
-  assert.throws(() => ai.readRecommendations({ recommendations: [] }), { status: 502 });
   assert.throws(() => ai.readTransactions({ transactions: [{ type: 'EXPENSE', amount: -1, category: 'x' }] }), { status: 502 });
   assert.throws(() => ai.readTransactions({ transactions: [] }), { status: 400 });
 });

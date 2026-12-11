@@ -2,7 +2,6 @@ import { CalendarClock, ListTodo, Monitor, PiggyBank, ReceiptText, Timer } from 
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AboutPanel from '../components/AboutPanel.jsx';
 import AccountsPanel from '../components/AccountsPanel.jsx';
-import AiPanel from '../components/AiPanel.jsx';
 import BudgetPanel from '../components/BudgetPanel.jsx';
 import GoalPanel from '../components/GoalPanel.jsx';
 import HabitPanel from '../components/HabitPanel.jsx';
@@ -23,9 +22,8 @@ const PAGES = [
     label: 'Fokus',
     Icon: Timer,
     content: (
-      <div className={TWO_COLUMNS}>
+      <div className="max-w-xl">
         <PomodoroPanel />
-        <AiPanel />
       </div>
     ),
   },

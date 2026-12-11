@@ -134,6 +134,7 @@ model PomodoroSession {
   updatedAt    DateTime       @updatedAt
 }
 
+// Tidak dipakai lagi (fitur saran aktivitas dihapus); disimpan supaya data lama tidak terbuang.
 model AiInsight {
   id          Int           @id @default(autoincrement())
   type        AiInsightType

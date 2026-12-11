@@ -12,19 +12,13 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
   execSync('npx prisma migrate deploy', { stdio: 'ignore' });
   const prisma = require('../src/lib/prisma');
   const { createApp } = require('../src/app');
-  for (const model of ['todo', 'habit', 'transaction', 'goal', 'budget', 'aiInsight', 'pomodoroSession', 'scheduleBlock', 'setting']) {
+  for (const model of ['todo', 'habit', 'transaction', 'goal', 'budget', 'pomodoroSession', 'scheduleBlock', 'setting']) {
     await prisma[model].deleteMany();
   }
   await prisma.account.deleteMany({ where: { name: { notIn: ['BRI', 'BCA Syariah', 'DANA'] } } });
   await prisma.account.updateMany({ data: { openingBalance: 0, minimumBalance: 0 } });
 
-  let calls = 0;
-  const ask = async (system) => {
-    calls += 1;
-    return system.includes('recommendations')
-      ? { recommendations: [1, 2, 3].map((n) => ({ title: `Aksi ${n}`, reason: 'karena', durationMin: 25 })) }
-      : { transactions: [{ type: 'EXPENSE', amount: 18000, category: 'Minuman', note: 'Es kopi' }] };
-  };
+  const ask = async () => ({ transactions: [{ type: 'EXPENSE', amount: 18000, category: 'Minuman', note: 'Es kopi' }] });
   const server = createApp({ token: 'token-untuk-test-123', ask, webDist: '/tidak-ada' }).listen(0);
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const call = async (method, path, body, token = 'token-untuk-test-123') => {
@@ -116,12 +110,7 @@ test('API', { skip: usable ? false : 'TEST_DATABASE_URL belum diisi' }, async (t
     assert.equal((await call('POST', '/pomodoro/action', { action: 'PAUSE' })).body.status, 'PAUSED');
   });
 
-  await t.test('ai: cache dipakai kecuali forceRefresh', async () => {
-    await call('POST', '/ai/recommend', {});
-    assert.equal((await call('POST', '/ai/recommend', {})).body.cached, true);
-    assert.equal(calls, 1);
-    await call('POST', '/ai/recommend', { forceRefresh: true });
-    assert.equal(calls, 2);
+  await t.test('ai: catat dari kalimat', async () => {
     assert.equal((await call('POST', '/ai/parse-expense', { text: 'es kopi 18rb' })).body[0].amount, 18000);
   });
 
